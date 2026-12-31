@@ -1,5 +1,5 @@
 /* FormPilot — job application tracker page. */
-var VERSION = '1.6.0';
+var VERSION = '1.7.0';
 var BUILD = '2026-12-31';
 
 var $ = function (id) { return document.getElementById(id); };

@@ -1,5 +1,5 @@
 /* FormPilot options page */
-var VERSION = '1.6.0';
+var VERSION = '1.7.0';
 var BUILD = '2026-12-31';
 
 var $ = function (id) { return document.getElementById(id); };
@@ -287,44 +287,55 @@ function readCustom() {
 
 /* ---------- resume file ---------- */
 
-function showResume(res) {
-  var el = $('resumeStatus');
+var FILES = {
+  resume: { input: 'resumeFile', remove: 'removeResume', status: 'resumeStatus', key: 'fp_resume', label: 'resume' },
+  cover: { input: 'coverFile', remove: 'removeCover', status: 'coverStatus', key: 'fp_coverletter', label: 'cover letter' }
+};
+
+function showSavedFile(cfg, res) {
+  var el = $(cfg.status);
   if (res && res.name) {
     var kb = Math.round((res.size || 0) / 1024);
     el.textContent = 'Saved: ' + res.name + (kb ? ' (' + kb + ' KB)' : '');
   } else {
-    el.textContent = 'No resume saved.';
+    el.textContent = 'No ' + cfg.label + ' saved.';
   }
 }
 
-function onResumePicked() {
-  var file = $('resumeFile').files && $('resumeFile').files[0];
+function onFilePicked(cfg) {
+  var input = $(cfg.input);
+  var file = input.files && input.files[0];
   if (!file) return;
-  if (file.size > 4 * 1024 * 1024) { showResume(null); $('resumeStatus').textContent = 'That file is over 4 MB — pick a smaller resume.'; return; }
+  if (file.size > 4 * 1024 * 1024) {
+    showSavedFile(cfg, null);
+    $(cfg.status).textContent = 'That file is over 4 MB — pick a smaller ' + cfg.label + '.';
+    return;
+  }
   var reader = new FileReader();
   reader.onload = function () {
     var res = { name: file.name, type: file.type || 'application/pdf', size: file.size, data: String(reader.result) };
-    chrome.storage.local.set({ fp_resume: res }).then(function () {
-      showResume(res);
-      $('resumeFile').value = '';
+    chrome.storage.local.set({ [cfg.key]: res }).then(function () {
+      showSavedFile(cfg, res);
+      input.value = '';
     });
   };
-  reader.onerror = function () { $('resumeStatus').textContent = 'Could not read that file.'; };
+  reader.onerror = function () { $(cfg.status).textContent = 'Could not read that file.'; };
   reader.readAsDataURL(file);
 }
 
-function removeResume() {
-  chrome.storage.local.remove('fp_resume').then(function () {
-    $('resumeFile').value = '';
-    showResume(null);
+function removeFile(cfg) {
+  chrome.storage.local.remove(cfg.key).then(function () {
+    $(cfg.input).value = '';
+    showSavedFile(cfg, null);
   });
 }
 
 /* ---------- load / save ---------- */
 
 function load() {
-  return chrome.storage.local.get(['fp_profiles', 'fp_active', 'fp_profile', 'fp_custom', 'fp_rules', 'fp_resume', 'fp_ai', 'fp_prefs']).then(function (r) {
-    showResume(r.fp_resume || null);
+  return chrome.storage.local.get(['fp_profiles', 'fp_active', 'fp_profile', 'fp_custom', 'fp_rules', 'fp_resume', 'fp_coverletter', 'fp_ai', 'fp_prefs']).then(function (r) {
+    showSavedFile(FILES.resume, r.fp_resume || null);
+    showSavedFile(FILES.cover, r.fp_coverletter || null);
     loadProfiles(r);
     renderProfileSelect();
     renderProfile(activeProfile().data);
@@ -486,8 +497,10 @@ document.addEventListener('DOMContentLoaded', function () {
   $('profileRename').addEventListener('click', renameProfile);
   $('profileDelete').addEventListener('click', deleteProfile);
   $('extractResume').addEventListener('click', extractResume);
-  $('resumeFile').addEventListener('change', onResumePicked);
-  $('removeResume').addEventListener('click', removeResume);
+  $('resumeFile').addEventListener('change', function () { onFilePicked(FILES.resume); });
+  $('removeResume').addEventListener('click', function () { removeFile(FILES.resume); });
+  $('coverFile').addEventListener('change', function () { onFilePicked(FILES.cover); });
+  $('removeCover').addEventListener('click', function () { removeFile(FILES.cover); });
 
   $('addCustom').addEventListener('click', function () {
     state.custom = readCustom();

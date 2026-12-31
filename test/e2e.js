@@ -28,6 +28,7 @@ const PROFILE = {
 const CUSTOM = [{ question: 'How did you hear about us?', answer: 'LinkedIn' }];
 const RULES = [{ keyword: 'roll number', value: 'RA2311003010001' }];
 const RESUME = { name: 'Prithish_Misra_Resume.pdf', type: 'application/pdf', size: 1200, data: 'data:application/pdf;base64,JVBERi0xLjQKJcOkw7zDtsOfCg==' };
+const COVER = { name: 'Prithish_Misra_Cover_Letter.pdf', type: 'application/pdf', size: 900, data: 'data:application/pdf;base64,JVBERi0xLjQKJcOkw7zDtsOfCg==' };
 
 function startServer() {
   return new Promise((resolve) => {
@@ -68,6 +69,7 @@ function readValues(page) {
       co: v('co'), db: v('db'), li: v('li'), un: v('un'), dg: v('dg'), mj: v('mj'), gy: v('gy'), gp: v('gp'),
       ye: v('ye'), sl: v('sl'), sm: v('sm'), why: v('why'), hear: v('hear'), rn: v('rn'),
       resumeName: (document.getElementById('resume').files[0] || {}).name || '',
+      coverName: (document.getElementById('cover').files[0] || {}).name || '',
       shgh: (document.getElementById('shadow-host').shadowRoot.getElementById('shgh') || {}).value || '',
       shco: (document.getElementById('shadow-host').shadowRoot.getElementById('shco') || {}).value || '',
       agree: document.getElementById('agree').checked, pw: v('pw'),
@@ -110,7 +112,7 @@ function readValues(page) {
     const errs = [];
     page.on('pageerror', (e) => errs.push(e.message));
     await prep(page, {
-      fp_profile: PROFILE, fp_custom: CUSTOM, fp_rules: RULES, fp_resume: RESUME,
+      fp_profile: PROFILE, fp_custom: CUSTOM, fp_rules: RULES, fp_resume: RESUME, fp_coverletter: COVER,
       fp_ai: { enabled: false }, fp_prefs: { autoFill: false, useAI: true, overwrite: false, tickConsent: false }
     }, false);
     await page.goto('http://127.0.0.1:' + PORT + '/', { waitUntil: 'load' });
@@ -144,6 +146,7 @@ function readValues(page) {
     check('saved answer', vals.hear, 'LinkedIn');
     check('custom keyword rule', vals.rn, 'RA2311003010001');
     check('resume attached to the file input', vals.resumeName, 'Prithish_Misra_Resume.pdf');
+    check('cover letter attached to its file input', vals.coverName, 'Prithish_Misra_Cover_Letter.pdf');
     check('shadow DOM field: github', vals.shgh, 'https://github.com/prithish');
     check('shadow DOM field: company', vals.shco, 'None');
     check('essay left empty without AI', vals.why, '');
@@ -174,10 +177,12 @@ function readValues(page) {
       co: document.getElementById('co').value,
       radio: Array.from(document.querySelectorAll('input[name=gender]')).some((r) => r.checked),
       hl: document.querySelectorAll('.fp-filled, .fp-filled-ai').length,
-      resume: (document.getElementById('resume').files[0] || {}).name || ''
+      resume: (document.getElementById('resume').files[0] || {}).name || '',
+      cover: (document.getElementById('cover').files[0] || {}).name || ''
     }));
     check('undo clears first name', after.fn, '');
     check('undo clears the resume file', after.resume, '');
+    check('undo clears the cover letter file', after.cover, '');
     check('undo keeps prefilled city', after.ct, 'Mumbai');
     check('undo clears select', after.co, '');
     check('undo unchecks radio', after.radio, false);

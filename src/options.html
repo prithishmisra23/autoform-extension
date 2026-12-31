@@ -46,13 +46,18 @@
   </section>
 
   <section class="card">
-    <h2>Resume file</h2>
-    <p class="hint">Upload your resume once. On job forms FormPilot attaches it to the resume / CV upload field — including file inputs that the site hides behind a "Choose file" button.</p>
+    <h2>Resume &amp; cover letter files</h2>
+    <p class="hint">Upload each file once. On job forms FormPilot attaches them to the resume / CV and cover letter upload fields — including file inputs that the site hides behind a "Choose file" button.</p>
     <div class="row">
-      <input type="file" id="resumeFile" accept=".pdf,.doc,.docx,.txt,.rtf,.odt">
+      <label class="file-label">Resume <input type="file" id="resumeFile" accept=".pdf,.doc,.docx,.txt,.rtf,.odt"></label>
       <button class="btn" id="removeResume" type="button">Remove</button>
     </div>
     <p class="hint" id="resumeStatus">No resume saved.</p>
+    <div class="row">
+      <label class="file-label">Cover letter <input type="file" id="coverFile" accept=".pdf,.doc,.docx,.txt,.rtf,.odt"></label>
+      <button class="btn" id="removeCover" type="button">Remove</button>
+    </div>
+    <p class="hint" id="coverStatus">No cover letter saved.</p>
   </section>
 
   <section class="card">

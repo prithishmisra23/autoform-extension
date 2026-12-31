@@ -49,12 +49,13 @@
   }
 
   function getSettings() {
-    return chrome.storage.local.get(['fp_profiles', 'fp_active', 'fp_profile', 'fp_custom', 'fp_rules', 'fp_resume', 'fp_ai', 'fp_prefs']).then(function (r) {
+    return chrome.storage.local.get(['fp_profiles', 'fp_active', 'fp_profile', 'fp_custom', 'fp_rules', 'fp_resume', 'fp_coverletter', 'fp_ai', 'fp_prefs']).then(function (r) {
       return {
         profile: activeProfile(r),
         custom: r.fp_custom || [],
         rules: r.fp_rules || [],
         resume: r.fp_resume || null,
+        coverletter: r.fp_coverletter || null,
         ai: r.fp_ai || { enabled: false },
         prefs: r.fp_prefs || {}
       };
@@ -290,9 +291,19 @@
     return false;
   }
 
-  function shouldAttachResume(f, jobForm) {
-    if (/resume|résumé|curriculum|\bcv\b/i.test(f.hint || '')) return true;
-    return !!jobForm;
+  // Which saved file goes into this file input? Label first (cover letter /
+  // resume), then, on a job form, an unlabeled input takes the resume and a
+  // second one the cover letter. Returns null when nothing fits.
+  function pickFile(f, s, jobForm, used) {
+    var h = String(f.hint || '');
+    var isCover = /cover\s*letter|coverletter|motivation letter|letter of motivation/i.test(h);
+    var isResume = /resume|résumé|curriculum|\bcv\b/i.test(h);
+    if (isCover) return (s.coverletter && !used.coverletter) ? { res: s.coverletter, kind: 'coverletter' } : null;
+    if (isResume) return (s.resume && !used.resume) ? { res: s.resume, kind: 'resume' } : null;
+    if (!jobForm) return null;
+    if (s.resume && !used.resume) return { res: s.resume, kind: 'resume' };
+    if (s.coverletter && !used.coverletter) return { res: s.coverletter, kind: 'coverletter' };
+    return null;
   }
 
   function dataUrlToFile(res) {
@@ -306,8 +317,8 @@
     return new File([bytes], res.name || 'resume.pdf', { type: mime });
   }
 
-  // Put the saved resume into a file input the way a user would.
-  function attachResumeFile(f, res) {
+  // Put a saved file (resume / cover letter) into a file input the way a user would.
+  function attachFile(f, res) {
     return Promise.resolve().then(function () {
       var file = dataUrlToFile(res);
       var dt = new DataTransfer();
@@ -705,7 +716,7 @@
         f.key = cls.key;
 
         if (f.kind === 'file') {
-          if (s.resume && s.resume.data && shouldAttachResume(f, jobForm)) fileFields.push(f);
+          fileFields.push(f);
           return;
         }
 
@@ -762,22 +773,34 @@
         }).catch(function (e) {
           aiError = 'AI: ' + (e && e.message ? e.message : String(e));
         }).then(function () {
-          return finishWithResume();
+          return finishWithFiles();
         });
       }
-      return finishWithResume();
+      return finishWithFiles();
 
-      // the resume file goes in last (it is async: File + DataTransfer)
-      function finishWithResume() {
+      // resume / cover letter files go in last (async: File + DataTransfer)
+      function finishWithFiles() {
         if (!fileFields.length) return finish();
-        return attachResumeFile(fileFields[0], s.resume).then(function () {
-          var ff = fileFields[0];
-          changes.push({ f: ff, prev: { files: null }, source: 'profile' });
-          markField(ff, 'profile');
-          filled++;
-          items.push({ label: shortLabel(ff) || 'Resume file', value: s.resume.name || 'resume', source: 'profile' });
-          return finish();
-        }).catch(function () { return finish(); });
+        var used = {};
+        var chain = Promise.resolve();
+        fileFields.forEach(function (ff) {
+          var pick = pickFile(ff, s, jobForm, used);
+          if (!pick) return;
+          used[pick.kind] = true;
+          chain = chain.then(function () {
+            return attachFile(ff, pick.res).then(function () {
+              changes.push({ f: ff, prev: { files: null }, source: 'profile' });
+              markField(ff, 'profile');
+              filled++;
+              items.push({
+                label: shortLabel(ff) || (pick.kind === 'resume' ? 'Resume file' : 'Cover letter file'),
+                value: pick.res.name || pick.kind,
+                source: 'profile'
+              });
+            }).catch(function () {});
+          });
+        });
+        return chain.then(function () { return finish(); });
       }
 
       function finish() {

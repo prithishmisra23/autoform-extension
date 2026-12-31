@@ -4,7 +4,7 @@
 
 var DEFAULT_AI = { enabled: false, endpoint: '', apiKey: '', model: '' };
 
-chrome.runtime.onInstalled.addListener(function () {
+chrome.runtime.onInstalled.addListener(function (details) {
   chrome.contextMenus.removeAll(function () {
     chrome.contextMenus.create({
       id: 'fp-fill',
@@ -12,6 +12,10 @@ chrome.runtime.onInstalled.addListener(function () {
       contexts: ['page', 'editable']
     });
   });
+  // First install: open a short welcome page that can be skipped in one click.
+  if (details.reason === 'install') {
+    chrome.tabs.create({ url: chrome.runtime.getURL('src/welcome.html') }).catch(function () {});
+  }
 });
 
 chrome.contextMenus.onClicked.addListener(function (info, tab) {
@@ -66,6 +70,11 @@ chrome.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
   if (msg.type === 'FP_BADGE') {
     if (sender.tab && sender.tab.id != null) setBadge(sender.tab.id, msg.count);
     return;
+  }
+  if (msg.type === 'FP_AI_EXTRACT') {
+    extractProfile(msg.text).then(function (data) { sendResponse({ ok: true, data: data }); })
+      .catch(function (e) { sendResponse({ ok: false, error: e && e.message ? e.message : String(e) }); });
+    return true;
   }
   if (msg.type === 'FP_AI_TEST') {
     pingAI().then(function (r) { sendResponse(r); }).catch(function (e) {
@@ -150,6 +159,23 @@ function askAI(payload) {
   return callAI([
     { role: 'system', content: systemPrompt() },
     { role: 'user', content: JSON.stringify(payload) }
+  ]).then(parseJSONObject);
+}
+
+var PROFILE_KEYS = ['fullName', 'firstName', 'lastName', 'email', 'phone', 'dob', 'gender', 'address', 'address2',
+  'city', 'state', 'zip', 'country', 'linkedin', 'github', 'website', 'company', 'jobTitle', 'yearsExperience',
+  'school', 'degree', 'major', 'gradYear', 'gpa', 'salary', 'startDate', 'summary', 'coverLetter'];
+
+// Resume text -> profile fields (options page "Import from resume").
+function extractProfile(text) {
+  return callAI([
+    {
+      role: 'system',
+      content: 'You read resume text and return a JSON object with any of these keys that the text supports: ' +
+        PROFILE_KEYS.join(', ') +
+        '. Use only facts in the text; omit keys you cannot fill. Values are short strings; summary is 1-2 sentences. Reply with JSON only.'
+    },
+    { role: 'user', content: String(text).slice(0, 12000) }
   ]).then(parseJSONObject);
 }
 

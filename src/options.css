@@ -71,3 +71,7 @@ textarea#backup { width: 100%; padding: 8px 10px; border: 1px solid #d7d9e2; bor
   border: 1px solid #e6e7ef; border-radius: 14px;
 }
 .savebar .ver { margin-left: auto; color: #9a9aa8; font-size: 11px; }
+
+.profiles { display: flex; gap: 8px; align-items: center; margin-bottom: 14px; flex-wrap: wrap; }
+.profiles select { flex: 1 1 180px; padding: 8px 10px; border: 1px solid #d7d9e2; border-radius: 8px; font: inherit; background: #fff; }
+.profiles .btn { padding: 8px 12px; }

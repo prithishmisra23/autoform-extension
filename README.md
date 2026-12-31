@@ -11,10 +11,14 @@ Chrome Manifest V3 extension · no build step · no tracking · everything stays
 - **Finds the fields on any page** — inputs, textareas, selects, radio groups, checkboxes and contenteditable boxes, including inside iframes.
 - **Understands what each field wants** from its `<label>`, `aria-label`, `aria-labelledby`, `placeholder`, `name`, `id`, `autocomplete` attribute, nearby label text and `<fieldset><legend>`.
 - **Fills from your profile** with 28 rules (name, email, phone, address, city, state, PIN, country, date of birth, LinkedIn, GitHub, website, company, role, school, degree, major, graduation year, GPA, years of experience, salary, start date, bio, cover letter, gender).
+- **Multiple profiles** — keep Work and Personal (or more) and switch which one fills; the popup shows the active one.
+- **Works inside open shadow DOM** — forms rendered by modern web components are found too, not just plain HTML.
+- **Import from resume** — paste resume text and AI pulls the profile fields out for you (needs AI on).
 - **Reuses your saved answers** — write "Why do you want this role?" once, and FormPilot matches the question text next time.
 - **Custom fields** — your own keyword → value pairs for anything the profile doesn't cover ("roll number" → your roll number).
 - **Asks AI for the rest** (optional, your own OpenAI-compatible endpoint) — one batch for the fields left empty.
-- **Shows a review panel** — blue outline for profile values, amber for AI answers, with **Undo** to put everything back.
+- **Shows a review panel** — a dot per value shows where it came from (profile, saved answer, keyword rule, AI), blue outline for profile values, amber for AI answers, with **Undo** to put everything back.
+- **Skips the tutorial** — a one-page welcome screen on install with a "Skip" button; nothing to click through.
 - **Works on multi-step forms** — with auto-fill on, new fields that appear on the next step are filled too.
 - **Keyboard shortcut** — `Alt+Shift+F` fills the page; the toolbar badge shows how many fields the page has.
 - **Per-site switch** — "Skip this site" in the popup turns FormPilot off for one website.
@@ -94,12 +98,13 @@ src/
   content.js             detection, filling, highlights, review panel, undo
   background.js          context menu + AI proxy (holds the API key)
   popup.html/.css/.js    toolbar popup
-  options.html/.css/.js  profile, saved answers, custom fields, AI, behaviour, backup
+  options.html/.css/.js  profiles, saved answers, custom fields, resume import, AI, behaviour, backup
+  welcome.html/.css/.js  one-page welcome shown on install (skippable)
 test/
   matcher.test.js        unit tests for the matcher (no dependencies)
   e2e.js                 real-Chrome test of the content script (puppeteer-core)
   fixture.html           the 23-field test form
-docs/                    screenshots + Chrome Web Store listing text
+docs/                    screenshots, privacy policy, Chrome Web Store listing text
 ```
 
 ## Development
@@ -114,7 +119,7 @@ After changing code, reload the extension at `chrome://extensions` (↻ on the c
 
 ## Known limits
 
-- A form rendered entirely inside a **closed shadow root** cannot be read.
+- A form rendered entirely inside a **closed shadow root** cannot be read (open shadow roots are handled).
 - Cross-origin iframes are handled (the content script runs in all frames); a frame the browser blocks from extensions is not.
 - AI answers are best guesses — check the amber-outlined fields before submitting.
 - No Firefox build yet.

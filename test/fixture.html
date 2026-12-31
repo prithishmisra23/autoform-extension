@@ -35,5 +35,13 @@
   <input id="pw" type="password" name="pw" placeholder="Password">
   <button type="submit">Submit</button>
 </form>
+<div id="shadow-host"></div>
+<script>
+  (function () {
+    var sr = document.getElementById('shadow-host').attachShadow({ mode: 'open' });
+    sr.innerHTML = '<label>GitHub URL <input id="shgh" name="github" type="text"></label>' +
+      '<label>Current company <input id="shco" name="company" type="text"></label>';
+  })();
+</script>
 <script>document.getElementById('f').addEventListener('submit', function(e){ e.preventDefault(); window.__submitted = true; });</script>
 </body></html>

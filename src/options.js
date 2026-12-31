@@ -1,5 +1,5 @@
 /* FormPilot options page */
-var VERSION = '1.1.0';
+var VERSION = '1.2.0';
 var BUILD = '2026-12-31';
 
 var $ = function (id) { return document.getElementById(id); };
@@ -60,7 +60,7 @@ var PROFILE_SCHEMA = [
   }
 ];
 
-var state = { custom: [], rules: [] };
+var state = { custom: [], rules: [], profiles: [], activeId: '' };
 
 /* ---------- profile fields ---------- */
 
@@ -105,6 +105,76 @@ function readProfile() {
     out[el.dataset.key] = el.value.trim();
   });
   return out;
+}
+
+/* ---------- profiles ---------- */
+
+function loadProfiles(r) {
+  var profiles = Array.isArray(r.fp_profiles) ? r.fp_profiles.slice() : [];
+  if (!profiles.length) profiles = [{ id: 'default', name: 'Default', data: r.fp_profile || {} }];
+  state.profiles = profiles;
+  state.activeId = (r.fp_active && profiles.some(function (p) { return p.id === r.fp_active; })) ? r.fp_active : profiles[0].id;
+}
+
+function activeProfile() {
+  for (var i = 0; i < state.profiles.length; i++) if (state.profiles[i].id === state.activeId) return state.profiles[i];
+  return state.profiles[0];
+}
+
+function renderProfileSelect() {
+  var sel = $('profileSelect');
+  sel.innerHTML = '';
+  state.profiles.forEach(function (p) {
+    var o = document.createElement('option');
+    o.value = p.id;
+    o.textContent = p.name;
+    sel.appendChild(o);
+  });
+  sel.value = state.activeId;
+}
+
+function stashCurrentProfile() {
+  var p = activeProfile();
+  if (p) p.data = readProfile();
+}
+
+function switchProfile(id) {
+  stashCurrentProfile();
+  state.activeId = id;
+  renderProfileSelect();
+  renderProfile(activeProfile().data);
+}
+
+function addProfile() {
+  stashCurrentProfile();
+  var name = 'Profile ' + (state.profiles.length + 1);
+  state.profiles.push({ id: 'p' + Date.now().toString(36), name: name, data: {} });
+  state.activeId = state.profiles[state.profiles.length - 1].id;
+  renderProfileSelect();
+  renderProfile({});
+  setSaveMsg('New profile added — press "Save changes" to keep it.');
+}
+
+function renameProfile() {
+  var p = activeProfile();
+  if (!p) return;
+  var name = window.prompt('Profile name', p.name);
+  if (name && name.trim()) {
+    p.name = name.trim();
+    renderProfileSelect();
+    setSaveMsg('Renamed — press "Save changes".');
+  }
+}
+
+function deleteProfile() {
+  if (state.profiles.length <= 1) { setSaveMsg('Keep at least one profile.', true); return; }
+  var p = activeProfile();
+  if (!window.confirm('Delete profile "' + p.name + '"?')) return;
+  state.profiles = state.profiles.filter(function (x) { return x.id !== p.id; });
+  state.activeId = state.profiles[0].id;
+  renderProfileSelect();
+  renderProfile(state.profiles[0].data);
+  setSaveMsg('Profile deleted — press "Save changes".');
 }
 
 /* ---------- reusable answers ---------- */
@@ -218,8 +288,10 @@ function readCustom() {
 /* ---------- load / save ---------- */
 
 function load() {
-  return chrome.storage.local.get(['fp_profile', 'fp_custom', 'fp_rules', 'fp_ai', 'fp_prefs']).then(function (r) {
-    renderProfile(r.fp_profile || {});
+  return chrome.storage.local.get(['fp_profiles', 'fp_active', 'fp_profile', 'fp_custom', 'fp_rules', 'fp_ai', 'fp_prefs']).then(function (r) {
+    loadProfiles(r);
+    renderProfileSelect();
+    renderProfile(activeProfile().data);
     state.custom = Array.isArray(r.fp_custom) ? r.fp_custom.slice() : [];
     renderCustom();
     state.rules = Array.isArray(r.fp_rules) ? r.fp_rules.slice() : [];
@@ -241,7 +313,8 @@ function load() {
 }
 
 function save() {
-  var profile = readProfile();
+  stashCurrentProfile();
+  var profile = activeProfile() ? activeProfile().data : {};
   var custom = readCustom();
   state.custom = custom;
   renderCustom();
@@ -263,7 +336,15 @@ function save() {
 
   return chrome.storage.local.get('fp_prefs').then(function (r) {
     var merged = Object.assign({ useAI: true }, r.fp_prefs || {}, prefs);
-    return chrome.storage.local.set({ fp_profile: profile, fp_custom: custom, fp_rules: rules, fp_ai: ai, fp_prefs: merged });
+    return chrome.storage.local.set({
+      fp_profiles: state.profiles,
+      fp_active: state.activeId,
+      fp_profile: profile,
+      fp_custom: custom,
+      fp_rules: rules,
+      fp_ai: ai,
+      fp_prefs: merged
+    });
   }).then(function () {
     setSaveMsg('Saved.');
   });
@@ -278,6 +359,7 @@ function setSaveMsg(text, isErr) {
 /* ---------- backup ---------- */
 
 function exportJSON() {
+  stashCurrentProfile();
   var data = { profile: readProfile(), custom: readCustom(), rules: readRules() };
   $('backup').value = JSON.stringify(data, null, 2);
   setSaveMsg('Exported to the text box above. Copy it to keep a backup.');
@@ -303,6 +385,36 @@ function importJSON() {
   } catch (e) {
     setSaveMsg('That is not valid JSON: ' + e.message, true);
   }
+}
+
+/* ---------- resume -> profile ---------- */
+
+function extractResume() {
+  var text = $('resumeText').value.trim();
+  var msg = $('resumeMsg');
+  if (text.length < 40) { msg.className = 'msg err'; msg.textContent = 'Paste a bit more resume text first.'; return; }
+  msg.className = 'msg';
+  msg.textContent = 'Reading…';
+  chrome.runtime.sendMessage({ type: 'FP_AI_EXTRACT', text: text }).then(function (res) {
+    if (!res || !res.ok) {
+      msg.className = 'msg err';
+      msg.textContent = (res && res.error) || 'No answer from the background.';
+      return;
+    }
+    var data = res.data || {};
+    var applied = 0;
+    Object.keys(data).forEach(function (k) {
+      var el = document.querySelector('#profileFields [data-key="' + k + '"]');
+      if (el && String(data[k]).trim()) { el.value = String(data[k]).trim(); applied++; }
+    });
+    msg.className = 'msg';
+    msg.textContent = applied
+      ? ('Filled ' + applied + ' fields — check them, then press "Save changes".')
+      : 'The AI found no profile fields in that text.';
+  }).catch(function (e) {
+    msg.className = 'msg err';
+    msg.textContent = String(e && e.message ? e.message : e);
+  });
 }
 
 /* ---------- AI test ---------- */
@@ -332,6 +444,12 @@ function testAI() {
 
 document.addEventListener('DOMContentLoaded', function () {
   load();
+
+  $('profileSelect').addEventListener('change', function () { switchProfile($('profileSelect').value); });
+  $('profileAdd').addEventListener('click', addProfile);
+  $('profileRename').addEventListener('click', renameProfile);
+  $('profileDelete').addEventListener('click', deleteProfile);
+  $('extractResume').addEventListener('click', extractResume);
 
   $('addCustom').addEventListener('click', function () {
     state.custom = readCustom();

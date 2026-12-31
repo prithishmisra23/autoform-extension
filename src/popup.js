@@ -1,5 +1,5 @@
 /* FormPilot popup */
-var VERSION = '1.1.0';
+var VERSION = '1.2.0';
 var BUILD = '2026-12-31';
 
 var $ = function (id) { return document.getElementById(id); };
@@ -24,6 +24,16 @@ function setMsg(text) {
 }
 
 var DEFAULTS = { autoFill: false, useAI: true, overwrite: false, tickConsent: false, disabledSites: [] };
+
+function loadProfileName() {
+  return chrome.storage.local.get(['fp_profiles', 'fp_active']).then(function (r) {
+    var profiles = r.fp_profiles || [];
+    var p = null;
+    for (var i = 0; i < profiles.length; i++) if (profiles[i].id === r.fp_active) p = profiles[i];
+    if (!p && profiles.length) p = profiles[0];
+    if (p) $('openOptions').textContent = 'Edit profile · ' + p.name + ' →';
+  });
+}
 
 function loadPrefs() {
   return chrome.storage.local.get(['fp_prefs', 'fp_ai']).then(function (r) {
@@ -118,6 +128,7 @@ function fill(tab, useAI, overwrite) {
 document.addEventListener('DOMContentLoaded', function () {
   var tab = null;
 
+  loadProfileName();
   loadPrefs().then(function (prefs) {
     return currentTab().then(function (t) {
       tab = t;

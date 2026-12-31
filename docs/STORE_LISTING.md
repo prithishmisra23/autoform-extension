@@ -20,6 +20,10 @@ WHAT IT DOES
 • Works on any website — job applications, college and scholarship forms, surveys, sign-ups, Google Forms
 • Reads labels, placeholders, aria attributes and the autocomplete attribute to understand a field
 • 28 built-in profile fields
+• Multiple profiles (Work, Personal …) — pick which one fills
+• Works inside open shadow DOM forms
+• Import your profile from resume text with AI
+• Per-value source dots: profile, saved answer, keyword rule, AI
 • Reusable saved answers: write an answer once, it is reused when the same question appears again
 • Optional AI answers for essay questions, using your own OpenAI-compatible endpoint and API key
 • Right-click menu: "FormPilot: fill this form"

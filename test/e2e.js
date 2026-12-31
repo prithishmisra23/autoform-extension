@@ -66,6 +66,8 @@ function readValues(page) {
       fn: v('fn'), ln: v('ln'), em: v('em'), ph: v('ph'), ad: v('ad'), ct: v('ct'), st: v('st'), zp: v('zp'),
       co: v('co'), db: v('db'), li: v('li'), un: v('un'), dg: v('dg'), mj: v('mj'), gy: v('gy'), gp: v('gp'),
       ye: v('ye'), sl: v('sl'), sm: v('sm'), why: v('why'), hear: v('hear'), rn: v('rn'),
+      shgh: (document.getElementById('shadow-host').shadowRoot.getElementById('shgh') || {}).value || '',
+      shco: (document.getElementById('shadow-host').shadowRoot.getElementById('shco') || {}).value || '',
       agree: document.getElementById('agree').checked, pw: v('pw'),
       gender: Array.from(document.querySelectorAll('input[name=gender]')).filter((r) => r.checked).map((r) => r.value).join(',')
     };
@@ -139,6 +141,8 @@ function readValues(page) {
     check('radio gender', vals.gender, 'male');
     check('saved answer', vals.hear, 'LinkedIn');
     check('custom keyword rule', vals.rn, 'RA2311003010001');
+    check('shadow DOM field: github', vals.shgh, 'https://github.com/prithish');
+    check('shadow DOM field: company', vals.shco, 'None');
     check('essay left empty without AI', vals.why, '');
     check('consent checkbox NOT ticked', vals.agree, false);
     check('password untouched', vals.pw, '');
@@ -187,6 +191,26 @@ function readValues(page) {
     check('AI amber highlight exists', await page2.evaluate(() => document.querySelectorAll('.fp-filled-ai').length) >= 1, true);
     check('profile field still correct', v2.fn, 'Prithish');
     check('no page errors (AI run)', errs2, []);
+    /* ---- D: the active profile is the one that fills ---- */
+    const page4 = await browser.newPage();
+    await prep(page4, {
+      fp_profiles: [
+        { id: 'work', name: 'Work', data: { firstName: 'Prithish', lastName: 'Misra', email: 'work@example.com', company: 'Acme' } },
+        { id: 'personal', name: 'Personal', data: { firstName: 'Prithish', lastName: 'Misra', email: 'home@example.com', company: 'Home' } }
+      ],
+      fp_active: 'personal',
+      fp_custom: CUSTOM, fp_rules: RULES,
+      fp_ai: { enabled: false }, fp_prefs: { autoFill: false, useAI: true, overwrite: false, tickConsent: false }
+    }, false);
+    await page4.goto('http://127.0.0.1:' + PORT + '/', { waitUntil: 'load' });
+    await page4.addScriptTag({ path: path.join(SRC, 'matcher.js') });
+    await page4.addScriptTag({ path: path.join(SRC, 'content.js') });
+    await page4.evaluate(() => window.__formpilot.fill({ useAI: false }));
+    const v4 = await readValues(page4);
+    check('active profile fills (email)', v4.em, 'home@example.com');
+    check('active profile fills (company)', v4.shco, 'Home');
+    await page4.close();
+
     /* ---- C: the site is switched off ---- */
     const page3 = await browser.newPage();
     await prep(page3, {

@@ -15,10 +15,22 @@
   /* settings                                                           */
   /* ------------------------------------------------------------------ */
 
+  // The profile picked in options; falls back to the old single fp_profile.
+  function activeProfile(r) {
+    var profiles = r.fp_profiles || [];
+    if (profiles.length) {
+      var found = null;
+      for (var i = 0; i < profiles.length; i++) if (profiles[i].id === r.fp_active) { found = profiles[i]; break; }
+      if (!found) found = profiles[0];
+      if (found && found.data) return found.data;
+    }
+    return r.fp_profile || {};
+  }
+
   function getSettings() {
-    return chrome.storage.local.get(['fp_profile', 'fp_custom', 'fp_rules', 'fp_ai', 'fp_prefs']).then(function (r) {
+    return chrome.storage.local.get(['fp_profiles', 'fp_active', 'fp_profile', 'fp_custom', 'fp_rules', 'fp_ai', 'fp_prefs']).then(function (r) {
       return {
-        profile: r.fp_profile || {},
+        profile: activeProfile(r),
         custom: r.fp_custom || [],
         rules: r.fp_rules || [],
         ai: r.fp_ai || { enabled: false },
@@ -79,6 +91,26 @@
     return String(clone.textContent || '').replace(/\s+/g, ' ').trim();
   }
 
+  // querySelectorAll that also walks into open shadow roots (many modern sites
+  // render their form inside one).
+  function deepQuery(root, selector, out) {
+    out = out || [];
+    var found = root.querySelectorAll(selector);
+    for (var i = 0; i < found.length; i++) out.push(found[i]);
+    var walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT);
+    var n;
+    while ((n = walker.nextNode())) {
+      if (n.shadowRoot) deepQuery(n.shadowRoot, selector, out);
+    }
+    return out;
+  }
+
+  // The document or shadow root the element lives in (for id lookups).
+  function rootOf(el) {
+    var r = el.getRootNode ? el.getRootNode() : document;
+    return (r && r.getElementById) ? r : document;
+  }
+
   // Build the text we classify a field by.
   function labelText(el) {
     var parts = [];
@@ -90,7 +122,7 @@
     var lb = el.getAttribute('aria-labelledby');
     if (lb) {
       lb.split(/\s+/).forEach(function (id) {
-        var n = document.getElementById(id);
+        var n = rootOf(el).getElementById(id);
         if (n) parts.push(textOf(n));
       });
     }
@@ -120,7 +152,7 @@
 
   function collectFields() {
     var fields = [];
-    var nodes = document.querySelectorAll('input, textarea, select, [contenteditable="true"], [contenteditable=""]');
+    var nodes = deepQuery(document, 'input, textarea, select, [contenteditable="true"], [contenteditable=""]');
     var radioGroups = {};
     var radioOrder = [];
 
@@ -182,7 +214,7 @@
         var lbl = (r.labels && r.labels[0]) ? labelOnlyText(r.labels[0]) : '';
         if (!lbl) { var w = r.closest('label'); if (w) lbl = labelOnlyText(w); }
         if (!lbl && r.id) {
-          var l2 = document.querySelector('label[for="' + (window.CSS && CSS.escape ? CSS.escape(r.id) : r.id) + '"]');
+          var l2 = rootOf(r).querySelector('label[for="' + (window.CSS && CSS.escape ? CSS.escape(r.id) : r.id) + '"]');
           if (l2) lbl = labelOnlyText(l2);
         }
         if (!lbl) lbl = r.getAttribute('aria-label') || '';
@@ -424,6 +456,10 @@
     '.fp-list li{display:flex;gap:8px;justify-content:space-between;font-size:12px}',
     '.fp-k{color:#666;flex:0 0 42%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
     '.fp-v{color:#111;font-weight:600;flex:1;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+    '.fp-src{width:6px;height:6px;border-radius:50%;flex:0 0 6px;margin-top:5px;background:#9aa}',
+    '.fp-src-profile{background:#4f8cff}',
+    '.fp-src-custom,.fp-src-rule{background:#16a34a}',
+    '.fp-src-ai{background:#f0a500}',
     '.fp-more{color:#888}',
     '.fp-err{margin:0 0 8px;color:#b42318;font-size:12px;white-space:pre-wrap}',
     '.fp-actions{display:flex;gap:8px}',
@@ -484,7 +520,7 @@
 
     var list = ui.shadow.querySelector('.fp-list');
     var rows = summary.items.slice(0, 12).map(function (it) {
-      return '<li><span class="fp-k">' + esc(it.label) + '</span><span class="fp-v">' + esc(it.value) + '</span></li>';
+      return '<li><i class="fp-src fp-src-' + esc(it.source) + '"></i><span class="fp-k">' + esc(it.label) + '</span><span class="fp-v">' + esc(it.value) + '</span></li>';
     }).join('');
     if (summary.items.length > 12) {
       rows += '<li class="fp-more">+' + (summary.items.length - 12) + ' more field(s)</li>';

@@ -18,8 +18,24 @@
 
   <section class="card">
     <h2>Profile</h2>
-    <p class="hint">These fill contact, address, work and education fields on any website.</p>
+    <p class="hint">These fill contact, address, work and education fields on any website. Keep more than one — say Work and Personal — and pick which one fills.</p>
+    <div class="profiles">
+      <select id="profileSelect" aria-label="Profile"></select>
+      <button class="btn" id="profileAdd" type="button">+ New</button>
+      <button class="btn" id="profileRename" type="button">Rename</button>
+      <button class="btn" id="profileDelete" type="button">Delete</button>
+    </div>
     <div id="profileFields"></div>
+  </section>
+
+  <section class="card">
+    <h2>Import from resume</h2>
+    <p class="hint">Paste your resume text and let AI pull the profile fields out of it. Needs AI turned on below.</p>
+    <textarea id="resumeText" rows="5" placeholder="Paste resume text here"></textarea>
+    <div class="row">
+      <button class="btn" id="extractResume" type="button">Extract with AI</button>
+      <span id="resumeMsg" class="msg"></span>
+    </div>
   </section>
 
   <section class="card">

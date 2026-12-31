@@ -1,5 +1,5 @@
 /* FormPilot popup */
-var VERSION = '1.0.0';
+var VERSION = '1.1.0';
 var BUILD = '2026-12-31';
 
 var $ = function (id) { return document.getElementById(id); };
@@ -23,19 +23,47 @@ function setMsg(text) {
   el.textContent = text;
 }
 
+var DEFAULTS = { autoFill: false, useAI: true, overwrite: false, tickConsent: false, disabledSites: [] };
+
 function loadPrefs() {
   return chrome.storage.local.get(['fp_prefs', 'fp_ai']).then(function (r) {
-    var prefs = Object.assign({ autoFill: false, useAI: true, overwrite: false, tickConsent: false }, r.fp_prefs || {});
+    var prefs = Object.assign({}, DEFAULTS, r.fp_prefs || {});
     $('useAI').checked = prefs.useAI !== false;
     $('autoFill').checked = !!prefs.autoFill;
+    $('overwrite').checked = !!prefs.overwrite;
     $('ver').textContent = 'v' + VERSION + ' · ' + BUILD;
     return prefs;
   });
 }
 
+function hostOf(tab) {
+  try { return new URL(tab.url).hostname.toLowerCase(); } catch (e) { return ''; }
+}
+
+function setSkipSite(tab, prefs) {
+  var host = hostOf(tab);
+  if (!host) { $('skipSite').disabled = true; $('skipSiteLabel').textContent = 'Skip this site'; return; }
+  $('skipSiteLabel').textContent = 'Skip ' + host;
+  $('skipSite').checked = (prefs.disabledSites || []).indexOf(host) !== -1;
+}
+
+function toggleSite(tab, on) {
+  var host = hostOf(tab);
+  if (!host) return Promise.resolve();
+  return chrome.storage.local.get('fp_prefs').then(function (r) {
+    var prefs = Object.assign({}, DEFAULTS, r.fp_prefs || {});
+    var list = (prefs.disabledSites || []).slice();
+    var i = list.indexOf(host);
+    if (on && i === -1) list.push(host);
+    if (!on && i !== -1) list.splice(i, 1);
+    prefs.disabledSites = list;
+    return chrome.storage.local.set({ fp_prefs: prefs });
+  });
+}
+
 function savePrefs(patch) {
   return chrome.storage.local.get('fp_prefs').then(function (r) {
-    var prefs = Object.assign({ autoFill: false, useAI: true, overwrite: false, tickConsent: false }, r.fp_prefs || {}, patch);
+    var prefs = Object.assign({}, DEFAULTS, r.fp_prefs || {}, patch);
     return chrome.storage.local.set({ fp_prefs: prefs }).then(function () { return prefs; });
   });
 }
@@ -68,8 +96,8 @@ function refreshStatus(tab) {
   });
 }
 
-function fill(tab, useAI) {
-  var msg = { type: 'FP_FILL', opts: { useAI: useAI, overwrite: false } };
+function fill(tab, useAI, overwrite) {
+  var msg = { type: 'FP_FILL', opts: { useAI: useAI, overwrite: !!overwrite } };
   return chrome.tabs.sendMessage(tab.id, msg).then(function () {
     setMsg('Filling… check the highlighted fields and the panel on the page.');
   }).catch(function () {
@@ -90,23 +118,31 @@ function fill(tab, useAI) {
 document.addEventListener('DOMContentLoaded', function () {
   var tab = null;
 
-  loadPrefs();
-  currentTab().then(function (t) {
-    tab = t;
-    return refreshStatus(tab);
+  loadPrefs().then(function (prefs) {
+    return currentTab().then(function (t) {
+      tab = t;
+      setSkipSite(tab, prefs);
+      return refreshStatus(tab);
+    });
   });
 
   $('fill').addEventListener('click', function () {
     if (!tab || tab.id == null) return;
     var useAI = $('useAI').checked;
     $('fill').disabled = true;
-    fill(tab, useAI).then(function () {
+    fill(tab, useAI, $('overwrite').checked).then(function () {
       $('fill').disabled = false;
     });
   });
 
   $('useAI').addEventListener('change', function () { savePrefs({ useAI: $('useAI').checked }); });
   $('autoFill').addEventListener('change', function () { savePrefs({ autoFill: $('autoFill').checked }); });
+  $('overwrite').addEventListener('change', function () { savePrefs({ overwrite: $('overwrite').checked }); });
+  $('skipSite').addEventListener('change', function () {
+    toggleSite(tab, $('skipSite').checked).then(function () {
+      refreshStatus(tab);
+    });
+  });
 
   $('openOptions').addEventListener('click', function (e) {
     e.preventDefault();

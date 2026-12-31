@@ -12,8 +12,12 @@ Chrome Manifest V3 extension · no build step · no tracking · everything stays
 - **Understands what each field wants** from its `<label>`, `aria-label`, `aria-labelledby`, `placeholder`, `name`, `id`, `autocomplete` attribute, nearby label text and `<fieldset><legend>`.
 - **Fills from your profile** with 28 rules (name, email, phone, address, city, state, PIN, country, date of birth, LinkedIn, GitHub, website, company, role, school, degree, major, graduation year, GPA, years of experience, salary, start date, bio, cover letter, gender).
 - **Reuses your saved answers** — write "Why do you want this role?" once, and FormPilot matches the question text next time.
+- **Custom fields** — your own keyword → value pairs for anything the profile doesn't cover ("roll number" → your roll number).
 - **Asks AI for the rest** (optional, your own OpenAI-compatible endpoint) — one batch for the fields left empty.
 - **Shows a review panel** — blue outline for profile values, amber for AI answers, with **Undo** to put everything back.
+- **Works on multi-step forms** — with auto-fill on, new fields that appear on the next step are filled too.
+- **Keyboard shortcut** — `Alt+Shift+F` fills the page; the toolbar badge shows how many fields the page has.
+- **Per-site switch** — "Skip this site" in the popup turns FormPilot off for one website.
 - **Never submits a form**, never touches password fields, hidden inputs, file uploads or fields that already have a value (unless you switch on *Overwrite*).
 
 ## Install (load unpacked)
@@ -35,7 +39,10 @@ Works in Chrome, Edge, Brave and other Chromium browsers with Manifest V3.
 | Fill from the right-click menu | Right-click the page → **FormPilot: fill this form** |
 | Fill automatically on page load | Popup toggle **Auto-fill when a page loads** |
 | Undo a fill | **Undo** in the panel on the page |
-| Edit profile / saved answers / AI | **Edit profile →** in the popup |
+| Fill from the keyboard | `Alt+Shift+F` (change it at `chrome://extensions/shortcuts`) |
+| Overwrite fields that already have text | Popup toggle **Overwrite fields that already have a value** |
+| Turn FormPilot off for one website | Popup toggle **Skip this site** |
+| Edit profile / saved answers / custom fields / AI | **Edit profile →** in the popup |
 
 ![Popup](docs/screenshot-popup.png)
 
@@ -55,7 +62,7 @@ Press **Test AI connection** to check. The key stays in the background worker; t
 
 1. `autocomplete` attribute → profile key (fastest, most reliable).
 2. Otherwise the label text is normalised and matched against 28 ordered rules in `src/matcher.js`.
-3. No profile value → your saved answers (`fp_custom`) are matched by question similarity.
+3. No profile value → your custom keyword rules (`fp_rules`) are checked, then your saved answers (`fp_custom`) by question similarity.
 4. Still empty and AI is on → the remaining fields go to the AI in one batch, as JSON.
 5. Each value is written with the native setter and an `input`/`change` event, so React and Vue forms see it.
 
@@ -68,6 +75,7 @@ A question sentence ("Why do you want this role?") can hit a short-field rule by
 | `storage` | Save your profile, saved answers and settings in this browser. |
 | `scripting`, `activeTab` | Count the fields on the page you clicked and fill it. |
 | `contextMenus` | Right-click → "FormPilot: fill this form". |
+| `commands` | The `Alt+Shift+F` keyboard shortcut. |
 | `<all_urls>` | Forms exist on every website, so the content script runs everywhere. It only reads the page to find fields. |
 
 ## Privacy
@@ -82,11 +90,11 @@ A question sentence ("Why do you want this role?") can hit a short-field rule by
 manifest.json            MV3 manifest
 icons/                   16 / 48 / 128 px
 src/
-  matcher.js             field classification rules (hint -> profile key)
+  matcher.js             field classification rules (hint -> profile key), saved-answer + keyword matching
   content.js             detection, filling, highlights, review panel, undo
   background.js          context menu + AI proxy (holds the API key)
   popup.html/.css/.js    toolbar popup
-  options.html/.css/.js  profile, saved answers, AI, behaviour, backup
+  options.html/.css/.js  profile, saved answers, custom fields, AI, behaviour, backup
 test/
   matcher.test.js        unit tests for the matcher (no dependencies)
   e2e.js                 real-Chrome test of the content script (puppeteer-core)

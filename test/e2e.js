@@ -26,6 +26,7 @@ const PROFILE = {
   summary: 'Second-year B.Tech student who builds small web apps.', coverLetter: 'Dear team, I build things.'
 };
 const CUSTOM = [{ question: 'How did you hear about us?', answer: 'LinkedIn' }];
+const RULES = [{ keyword: 'roll number', value: 'RA2311003010001' }];
 
 function startServer() {
   return new Promise((resolve) => {
@@ -64,7 +65,7 @@ function readValues(page) {
     return {
       fn: v('fn'), ln: v('ln'), em: v('em'), ph: v('ph'), ad: v('ad'), ct: v('ct'), st: v('st'), zp: v('zp'),
       co: v('co'), db: v('db'), li: v('li'), un: v('un'), dg: v('dg'), mj: v('mj'), gy: v('gy'), gp: v('gp'),
-      ye: v('ye'), sl: v('sl'), sm: v('sm'), why: v('why'), hear: v('hear'),
+      ye: v('ye'), sl: v('sl'), sm: v('sm'), why: v('why'), hear: v('hear'), rn: v('rn'),
       agree: document.getElementById('agree').checked, pw: v('pw'),
       gender: Array.from(document.querySelectorAll('input[name=gender]')).filter((r) => r.checked).map((r) => r.value).join(',')
     };
@@ -105,7 +106,7 @@ function readValues(page) {
     const errs = [];
     page.on('pageerror', (e) => errs.push(e.message));
     await prep(page, {
-      fp_profile: PROFILE, fp_custom: CUSTOM,
+      fp_profile: PROFILE, fp_custom: CUSTOM, fp_rules: RULES,
       fp_ai: { enabled: false }, fp_prefs: { autoFill: false, useAI: true, overwrite: false, tickConsent: false }
     }, false);
     await page.goto('http://127.0.0.1:' + PORT + '/', { waitUntil: 'load' });
@@ -137,6 +138,7 @@ function readValues(page) {
     check('summary textarea', vals.sm, PROFILE.summary);
     check('radio gender', vals.gender, 'male');
     check('saved answer', vals.hear, 'LinkedIn');
+    check('custom keyword rule', vals.rn, 'RA2311003010001');
     check('essay left empty without AI', vals.why, '');
     check('consent checkbox NOT ticked', vals.agree, false);
     check('password untouched', vals.pw, '');
@@ -173,7 +175,7 @@ function readValues(page) {
     const errs2 = [];
     page2.on('pageerror', (e) => errs2.push(e.message));
     await prep(page2, {
-      fp_profile: PROFILE, fp_custom: CUSTOM,
+      fp_profile: PROFILE, fp_custom: CUSTOM, fp_rules: RULES,
       fp_ai: { enabled: true }, fp_prefs: { autoFill: false, useAI: true, overwrite: false, tickConsent: false }
     }, true);
     await page2.goto('http://127.0.0.1:' + PORT + '/', { waitUntil: 'load' });
@@ -185,6 +187,21 @@ function readValues(page) {
     check('AI amber highlight exists', await page2.evaluate(() => document.querySelectorAll('.fp-filled-ai').length) >= 1, true);
     check('profile field still correct', v2.fn, 'Prithish');
     check('no page errors (AI run)', errs2, []);
+    /* ---- C: the site is switched off ---- */
+    const page3 = await browser.newPage();
+    await prep(page3, {
+      fp_profile: PROFILE, fp_custom: CUSTOM, fp_rules: RULES,
+      fp_ai: { enabled: false },
+      fp_prefs: { autoFill: false, useAI: true, overwrite: false, tickConsent: false, disabledSites: ['127.0.0.1'] }
+    }, false);
+    await page3.goto('http://127.0.0.1:' + PORT + '/', { waitUntil: 'load' });
+    await page3.addScriptTag({ path: path.join(SRC, 'matcher.js') });
+    await page3.addScriptTag({ path: path.join(SRC, 'content.js') });
+    const res3 = await page3.evaluate(() => window.__formpilot.fill({ useAI: false }));
+    const v3 = await readValues(page3);
+    check('disabled site: fill refuses', res3.disabled, true);
+    check('disabled site: nothing filled', v3.fn, '');
+    await page3.close();
   } catch (e) {
     console.error('TEST ERROR: ' + ((e && e.stack) || e));
     failures++;

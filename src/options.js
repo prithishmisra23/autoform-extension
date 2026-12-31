@@ -1,5 +1,5 @@
 /* FormPilot options page */
-var VERSION = '1.0.0';
+var VERSION = '1.1.0';
 var BUILD = '2026-12-31';
 
 var $ = function (id) { return document.getElementById(id); };
@@ -60,7 +60,7 @@ var PROFILE_SCHEMA = [
   }
 ];
 
-var state = { custom: [] };
+var state = { custom: [], rules: [] };
 
 /* ---------- profile fields ---------- */
 
@@ -151,6 +151,59 @@ function renderCustom() {
   }
 }
 
+function renderRules() {
+  var host = $('ruleList');
+  host.innerHTML = '';
+  state.rules.forEach(function (r, i) {
+    var row = document.createElement('div');
+    row.className = 'custom-row';
+
+    var k = document.createElement('input');
+    k.type = 'text';
+    k.placeholder = 'Keyword, e.g. roll number';
+    k.value = r.keyword || '';
+    k.dataset.field = 'keyword';
+
+    var v = document.createElement('input');
+    v.type = 'text';
+    v.placeholder = 'Value';
+    v.value = r.value || '';
+    v.dataset.field = 'value';
+
+    var rm = document.createElement('button');
+    rm.type = 'button';
+    rm.className = 'rm';
+    rm.title = 'Remove';
+    rm.textContent = '×';
+    rm.addEventListener('click', function () {
+      state.rules.splice(i, 1);
+      renderRules();
+    });
+
+    row.appendChild(k);
+    row.appendChild(v);
+    row.appendChild(rm);
+    host.appendChild(row);
+  });
+  if (!state.rules.length) {
+    var empty = document.createElement('p');
+    empty.className = 'hint';
+    empty.textContent = 'No custom fields yet.';
+    host.appendChild(empty);
+  }
+}
+
+function readRules() {
+  var rows = document.querySelectorAll('#ruleList .custom-row');
+  var out = [];
+  rows.forEach(function (row) {
+    var k = row.querySelector('[data-field="keyword"]').value.trim();
+    var v = row.querySelector('[data-field="value"]').value.trim();
+    if (k && v) out.push({ keyword: k, value: v });
+  });
+  return out;
+}
+
 function readCustom() {
   var rows = document.querySelectorAll('#customList .custom-row');
   var out = [];
@@ -165,10 +218,12 @@ function readCustom() {
 /* ---------- load / save ---------- */
 
 function load() {
-  return chrome.storage.local.get(['fp_profile', 'fp_custom', 'fp_ai', 'fp_prefs']).then(function (r) {
+  return chrome.storage.local.get(['fp_profile', 'fp_custom', 'fp_rules', 'fp_ai', 'fp_prefs']).then(function (r) {
     renderProfile(r.fp_profile || {});
     state.custom = Array.isArray(r.fp_custom) ? r.fp_custom.slice() : [];
     renderCustom();
+    state.rules = Array.isArray(r.fp_rules) ? r.fp_rules.slice() : [];
+    renderRules();
 
     var ai = r.fp_ai || {};
     $('aiEnabled').checked = !!ai.enabled;
@@ -190,6 +245,9 @@ function save() {
   var custom = readCustom();
   state.custom = custom;
   renderCustom();
+  var rules = readRules();
+  state.rules = rules;
+  renderRules();
 
   var ai = {
     enabled: $('aiEnabled').checked,
@@ -205,7 +263,7 @@ function save() {
 
   return chrome.storage.local.get('fp_prefs').then(function (r) {
     var merged = Object.assign({ useAI: true }, r.fp_prefs || {}, prefs);
-    return chrome.storage.local.set({ fp_profile: profile, fp_custom: custom, fp_ai: ai, fp_prefs: merged });
+    return chrome.storage.local.set({ fp_profile: profile, fp_custom: custom, fp_rules: rules, fp_ai: ai, fp_prefs: merged });
   }).then(function () {
     setSaveMsg('Saved.');
   });
@@ -220,7 +278,7 @@ function setSaveMsg(text, isErr) {
 /* ---------- backup ---------- */
 
 function exportJSON() {
-  var data = { profile: readProfile(), custom: readCustom() };
+  var data = { profile: readProfile(), custom: readCustom(), rules: readRules() };
   $('backup').value = JSON.stringify(data, null, 2);
   setSaveMsg('Exported to the text box above. Copy it to keep a backup.');
 }
@@ -236,6 +294,10 @@ function importJSON() {
     if (data && Array.isArray(data.custom)) {
       state.custom = data.custom;
       renderCustom();
+    }
+    if (data && Array.isArray(data.rules)) {
+      state.rules = data.rules;
+      renderRules();
     }
     setSaveMsg('Imported. Press “Save changes” to keep it.');
   } catch (e) {
@@ -275,6 +337,12 @@ document.addEventListener('DOMContentLoaded', function () {
     state.custom = readCustom();
     state.custom.push({ question: '', answer: '' });
     renderCustom();
+  });
+
+  $('addRule').addEventListener('click', function () {
+    state.rules = readRules();
+    state.rules.push({ keyword: '', value: '' });
+    renderRules();
   });
 
   $('save').addEventListener('click', save);

@@ -16,10 +16,11 @@
   /* ------------------------------------------------------------------ */
 
   function getSettings() {
-    return chrome.storage.local.get(['fp_profile', 'fp_custom', 'fp_ai', 'fp_prefs']).then(function (r) {
+    return chrome.storage.local.get(['fp_profile', 'fp_custom', 'fp_rules', 'fp_ai', 'fp_prefs']).then(function (r) {
       return {
         profile: r.fp_profile || {},
         custom: r.fp_custom || [],
+        rules: r.fp_rules || [],
         ai: r.fp_ai || { enabled: false },
         prefs: r.fp_prefs || {}
       };
@@ -29,6 +30,24 @@
   /* ------------------------------------------------------------------ */
   /* small helpers                                                      */
   /* ------------------------------------------------------------------ */
+
+  function siteHost() {
+    return (location.hostname || '').toLowerCase();
+  }
+
+  // The user can switch FormPilot off for a site from the popup.
+  function isSiteDisabled(prefs) {
+    var list = (prefs && prefs.disabledSites) || [];
+    return list.indexOf(siteHost()) !== -1;
+  }
+
+  // Tell the background how many fields this page has (toolbar badge).
+  function reportBadge() {
+    try {
+      var p = chrome.runtime.sendMessage({ type: 'FP_BADGE', count: countFields() });
+      if (p && p.catch) p.catch(function () {});
+    } catch (e) {}
+  }
 
   function textOf(el) {
     if (!el) return '';
@@ -528,6 +547,10 @@
     var useAI = opts.useAI !== false;
 
     return getSettings().then(function (s) {
+      if (isSiteDisabled(s.prefs)) {
+        state.filling = false;
+        return { filled: 0, total: 0, disabled: true };
+      }
       var fields = collectFields();
       if (!fields.length) {
         state.filling = false;
@@ -580,8 +603,14 @@
           value = s.profile[cls.key];
           source = 'profile';
         } else {
-          var c = M.matchCustom(f.hint, s.custom);
-          if (c) { value = c.answer; source = 'custom'; }
+          var rule = M.matchRule(f.hint, s.rules);
+          if (rule) {
+            value = rule.value;
+            source = 'rule';
+          } else {
+            var c = M.matchCustom(f.hint, s.custom);
+            if (c) { value = c.answer; source = 'custom'; }
+          }
         }
 
         if (value != null) {
@@ -670,9 +699,8 @@
 
   window.__formpilot = { count: countFields, fill: fillPage, undo: undoFill };
 
-  // Auto-fill on load, when the user turned it on.
-  getSettings().then(function (s) {
-    if (!s.prefs.autoFill) return;
+  // Auto-fill on load, and again when a multi-step form adds new fields.
+  function startAutoFill(s) {
     var tries = 0;
     var timer = setInterval(function () {
       tries++;
@@ -683,5 +711,35 @@
         clearInterval(timer);
       }
     }, 500);
+
+    var pending = null;
+    var mo = new MutationObserver(function (muts) {
+      var added = false;
+      for (var i = 0; i < muts.length && !added; i++) {
+        var nodes = muts[i].addedNodes;
+        for (var j = 0; j < nodes.length; j++) {
+          var n = nodes[j];
+          if (n.nodeType !== 1) continue;
+          if (n.id === 'formpilot-root' || n.closest('#formpilot-root')) continue;
+          added = true;
+          break;
+        }
+      }
+      if (!added) return;
+      clearTimeout(pending);
+      pending = setTimeout(function () {
+        if (state.filling) return;
+        var fs = collectFields();
+        for (var k = 0; k < fs.length; k++) {
+          if (!isFilled(fs[k])) { fillPage({ useAI: s.prefs.useAI !== false, overwrite: false }); return; }
+        }
+      }, 700);
+    });
+    mo.observe(document.documentElement, { childList: true, subtree: true });
+  }
+
+  getSettings().then(function (s) {
+    reportBadge();
+    if (s.prefs.autoFill && !isSiteDisabled(s.prefs)) startAutoFill(s);
   });
 })();

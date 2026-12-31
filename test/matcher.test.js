@@ -89,5 +89,18 @@ check('custom: exact question match', !!M.matchCustom('How did you hear about us
 check('custom: unrelated field', M.matchCustom('First name', customs), null);
 check('custom: empty list', M.matchCustom('Why do you want this role?', []), null);
 
+/* ---- matchRule: custom keyword -> value ---- */
+const rules = [
+  { keyword: 'roll number', value: 'RA2311003010001' },
+  { keyword: 'roll', value: 'SHORT' },
+  { keyword: 'blood group', value: 'O+' }
+];
+check('rule: longest keyword wins', (M.matchRule('Roll number | roll | rn', rules) || {}).value, 'RA2311003010001');
+check('rule: shorter keyword alone', (M.matchRule('Roll', rules) || {}).value, 'SHORT');
+check('rule: exact phrase', (M.matchRule('What is your blood group?', rules) || {}).value, 'O+');
+check('rule: no match', M.matchRule('First name', rules), null);
+check('rule: empty rules', M.matchRule('Roll number', []), null);
+check('rule: incomplete rule skipped', M.matchRule('Roll number', [{ keyword: 'roll number', value: '' }]), null);
+
 console.log(failures === 0 ? 'ALL MATCHER TESTS PASSED (' + (cases.length + essays.length + 4) + ' checks)' : failures + ' FAILURES');
 process.exit(failures ? 1 : 0);

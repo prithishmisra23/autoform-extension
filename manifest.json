@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
-  "name": "FormPilot — Autofill Any Form",
-  "version": "1.0.0",
+  "name": "FormPilot \u2014 Autofill Any Form",
+  "version": "1.1.0",
   "description": "Detects form fields on any website and fills them from your saved profile. Optional AI for essay answers. You review before you submit.",
   "permissions": [
     "storage",
@@ -42,5 +42,13 @@
       "run_at": "document_idle",
       "all_frames": true
     }
-  ]
+  ],
+  "commands": {
+    "fill-page": {
+      "suggested_key": {
+        "default": "Alt+Shift+F"
+      },
+      "description": "Fill this page"
+    }
+  }
 }

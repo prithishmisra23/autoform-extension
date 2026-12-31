@@ -92,6 +92,24 @@
     return QUESTION_START_RE.test(normalize(raw));
   }
 
+  // Custom keyword rules: [{ keyword, value }]. A field whose hint contains the
+  // keyword gets that value. The longest matching keyword wins.
+  function matchRule(hint, rules) {
+    if (!rules || !rules.length) return null;
+    var h = normalize(hint);
+    if (!h) return null;
+    var best = null;
+    var bestLen = 0;
+    for (var i = 0; i < rules.length; i++) {
+      var r = rules[i];
+      if (!r || !r.keyword || !r.value) continue;
+      var k = normalize(r.keyword);
+      if (!k) continue;
+      if (h.indexOf(k) !== -1 && k.length > bestLen) { best = r; bestLen = k.length; }
+    }
+    return best;
+  }
+
   // Find a saved reusable answer whose question matches this field's hint.
   function matchCustom(hint, customs) {
     if (!customs || !customs.length) return null;
@@ -121,6 +139,7 @@
     classify: classify,
     isEssayLike: isEssayLike,
     matchCustom: matchCustom,
+    matchRule: matchRule,
     RULES: RULES,
     AUTOCOMPLETE: AUTOCOMPLETE
   };

@@ -19,6 +19,40 @@ chrome.contextMenus.onClicked.addListener(function (info, tab) {
   chrome.tabs.sendMessage(tab.id, { type: 'FP_FILL', opts: { useAI: true } }).catch(function () {});
 });
 
+// Keyboard shortcut (Alt+Shift+F by default) fills the page in the active tab.
+chrome.commands.onCommand.addListener(function (command) {
+  if (command !== 'fill-page') return;
+  chrome.tabs.query({ active: true, currentWindow: true }).then(function (tabs) {
+    var tab = tabs[0];
+    if (!tab || tab.id == null) return;
+    chrome.tabs.sendMessage(tab.id, { type: 'FP_FILL', opts: { useAI: true } }).catch(function () {});
+  });
+});
+
+// Toolbar badge: how many fields the page has. The highest count of the tab's
+// frames wins, and it resets when the tab navigates.
+var badgeByTab = {};
+
+function setBadge(tabId, count) {
+  if (tabId == null) return;
+  var prev = badgeByTab[tabId] || 0;
+  var next = Math.max(prev, count || 0);
+  badgeByTab[tabId] = next;
+  chrome.action.setBadgeText({ tabId: tabId, text: next > 0 ? String(next) : '' }).catch(function () {});
+  chrome.action.setBadgeBackgroundColor({ tabId: tabId, color: '#4f8cff' }).catch(function () {});
+}
+
+chrome.tabs.onUpdated.addListener(function (tabId, info) {
+  if (info.status === 'loading') {
+    badgeByTab[tabId] = 0;
+    chrome.action.setBadgeText({ tabId: tabId, text: '' }).catch(function () {});
+  }
+});
+
+chrome.tabs.onRemoved.addListener(function (tabId) {
+  delete badgeByTab[tabId];
+});
+
 chrome.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
   if (!msg || typeof msg !== 'object') return;
   if (msg.type === 'FP_AI_FILL') {
@@ -28,6 +62,10 @@ chrome.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
       sendResponse({ ok: false, error: err && err.message ? err.message : String(err) });
     });
     return true;
+  }
+  if (msg.type === 'FP_BADGE') {
+    if (sender.tab && sender.tab.id != null) setBadge(sender.tab.id, msg.count);
+    return;
   }
   if (msg.type === 'FP_AI_TEST') {
     pingAI().then(function (r) { sendResponse(r); }).catch(function (e) {

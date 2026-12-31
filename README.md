@@ -38,7 +38,22 @@ Chrome Manifest V3 extension · no build step · no tracking · everything stays
 4. Click the FormPilot icon → **Edit profile →** → fill your details → **Save changes**
 5. Open any form, click the icon, press **Fill this page**
 
-Works in Chrome, Edge, Brave and other Chromium browsers with Manifest V3.
+Works in Chrome, Edge, Brave, Opera, Vivaldi, Arc and any Chromium browser with Manifest V3. A Firefox build is included too.
+
+## Browsers and stores
+
+| Browser | How to install | Store |
+| --- | --- | --- |
+| Chrome | `chrome://extensions` -> Load unpacked -> this folder | Chrome Web Store (developer account, one-time $5) |
+| Edge | `edge://extensions` -> Load unpacked -> this folder | Microsoft Edge Add-ons - accepts the same zip, free |
+| Brave | `brave://extensions` -> Load unpacked, or install from the Chrome Web Store | Chrome Web Store |
+| Opera | `opera://extensions` -> Load unpacked, or install from the Chrome Web Store | Opera add-ons - accepts the same zip |
+| Vivaldi / Arc | `vivaldi://extensions` -> Load unpacked, or Chrome Web Store | Chrome Web Store |
+| Firefox 121+ | `about:debugging` -> This Firefox -> Load Temporary Add-on -> `dist/firefox/manifest.json` | addons.mozilla.org with the `dist/firefox` zip |
+| Android | Chrome for Android has no extensions; Kiwi Browser / Firefox Android can load the same build | - |
+| Safari | Needs Apple's converter on macOS (`xcrun safari-web-extension-converter`) - not built yet | - |
+
+**Firefox build:** `npm run build:firefox` writes `dist/firefox/` - the same extension with `manifest.firefox.json` (background `scripts` instead of a service worker, plus a gecko id). `src/compat.js`, loaded first everywhere, points `chrome` at Firefox's promise-based `browser` API, so the rest of the code is unchanged. This build is **not tested in this repo's CI** - the tests run on Chrome/Chromium.
 
 ## Using it
 
@@ -104,7 +119,10 @@ A question sentence ("Why do you want this role?") can hit a short-field rule by
 ## Project layout
 
 ```
-manifest.json            MV3 manifest
+manifest.json            MV3 manifest (Chrome, Edge, Brave, Opera, Vivaldi)
+manifest.firefox.json    MV3 manifest for Firefox (background scripts + gecko id)
+scripts/build-firefox.js builds dist/firefox with the Firefox manifest
+src/compat.js            cross-browser shim (no-op in Chromium, points chrome at browser in Firefox)
 icons/                   16 / 48 / 128 px
 src/
   matcher.js             field classification rules (hint -> profile key), saved-answer + keyword matching
@@ -118,6 +136,7 @@ src/
 test/
   matcher.test.js        unit tests for the matcher (no dependencies)
   apps.test.js           unit tests for the tracker logic (no dependencies)
+  manifest.test.js       checks both manifests and every file they point at
   e2e.js                 real-Chrome test of the content script (puppeteer-core)
   fixture.html           the 23-field test form
 docs/                    screenshots, privacy policy, Chrome Web Store listing text
@@ -138,7 +157,8 @@ After changing code, reload the extension at `chrome://extensions` (↻ on the c
 - A form rendered entirely inside a **closed shadow root** cannot be read (open shadow roots are handled).
 - Cross-origin iframes are handled (the content script runs in all frames); a frame the browser blocks from extensions is not.
 - AI answers are best guesses — check the amber-outlined fields before submitting.
-- No Firefox build yet.
+- The Firefox build (`dist/firefox`) is provided but not tested here.
+- Safari and Chrome-for-Android are not supported.
 
 ## License
 

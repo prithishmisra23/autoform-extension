@@ -1,3 +1,6 @@
+/* Chrome/Edge/Brave/Opera: classic service worker. Firefox loads src/compat.js first. */
+try { importScripts('compat.js'); } catch (e) {}
+
 /* FormPilot background service worker: context menu + AI proxy.
    The API key never leaves this extension's storage; the content script only
    asks the worker for answers, it never sees the key. */

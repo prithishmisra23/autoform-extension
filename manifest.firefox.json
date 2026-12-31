@@ -1,0 +1,65 @@
+{
+  "manifest_version": 3,
+  "name": "FormPilot \u2014 Autofill Any Form",
+  "version": "1.8.0",
+  "description": "Detects form fields on any website and fills them from your saved profile. Optional AI for essay answers. You review before you submit.",
+  "permissions": [
+    "storage",
+    "scripting",
+    "activeTab",
+    "contextMenus",
+    "unlimitedStorage"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "scripts": [
+      "src/compat.js",
+      "src/background.js"
+    ]
+  },
+  "action": {
+    "default_title": "FormPilot",
+    "default_popup": "src/popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "options_page": "src/options.html",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "src/compat.js",
+        "src/matcher.js",
+        "src/content.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": true
+    }
+  ],
+  "commands": {
+    "fill-page": {
+      "suggested_key": {
+        "default": "Alt+Shift+F"
+      },
+      "description": "Fill this page"
+    }
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "formpilot@prithishmisra23.github.io",
+      "strict_min_version": "121.0"
+    }
+  }
+}

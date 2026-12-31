@@ -46,6 +46,11 @@ PERMISSIONS
 • contextMenus — the right-click menu item
 • all sites — forms exist on every website, so the field-finding script must run everywhere. It only reads the page to find form fields.
 
+## Other stores
+
+The same zip works for **Microsoft Edge Add-ons** and **Opera add-ons** (both accept a Chrome MV3 package).
+**Firefox (addons.mozilla.org)**: run `npm run build:firefox` and upload the zip of `dist/firefox` (its own manifest with background scripts and a gecko id).
+
 ## Category
 
 Productivity

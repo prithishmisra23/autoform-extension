@@ -90,6 +90,67 @@
     });
   }
 
+  function nextDay(yyyymmdd) {
+    var y = Number(yyyymmdd.slice(0, 4)), m = Number(yyyymmdd.slice(4, 6)), d = Number(yyyymmdd.slice(6, 8));
+    var dt = new Date(Date.UTC(y, m - 1, d + 1));
+    return String(dt.getUTCFullYear()) + ('0' + (dt.getUTCMonth() + 1)).slice(-2) + ('0' + dt.getUTCDate()).slice(-2);
+  }
+
+  function eventTitle(app) {
+    return 'Interview — ' + (app.company || 'Application') + (app.role ? ' (' + app.role + ')' : '');
+  }
+
+  function eventDetails(app) {
+    var parts = [];
+    if (app.url) parts.push('Job link: ' + app.url);
+    if (app.notes) parts.push('Notes: ' + app.notes);
+    parts.push('Added from FormPilot');
+    return parts.join('\n');
+  }
+
+  // One-click "Add to Google Calendar" link (no sign-in needed — Google fills the event).
+  function dateStamp(v) {
+    var raw = String(v || '');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return '';
+    return raw.replace(/-/g, '');
+  }
+
+  function googleCalendarUrl(app) {
+    if (!app || !app.interviewAt) return '';
+    var d = dateStamp(app.interviewAt);
+    if (!d) return '';
+    return 'https://calendar.google.com/calendar/render?action=TEMPLATE' +
+      '&text=' + encodeURIComponent(eventTitle(app)) +
+      '&dates=' + d + '/' + nextDay(d) +
+      '&details=' + encodeURIComponent(eventDetails(app)) +
+      (app.company ? '&location=' + encodeURIComponent(app.company) : '');
+  }
+
+  function icsEscape(s) {
+    return String(s == null ? '' : s).replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;');
+  }
+
+  // Same event as a .ics file, for Apple Calendar / Outlook.
+  function ics(app) {
+    if (!app || !app.interviewAt) return '';
+    var d = dateStamp(app.interviewAt);
+    if (!d) return '';
+    return [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//FormPilot//Applications//EN',
+      'BEGIN:VEVENT',
+      'UID:' + app.id + '@formpilot',
+      'DTSTART;VALUE=DATE:' + d,
+      'DTEND;VALUE=DATE:' + nextDay(d),
+      'SUMMARY:' + icsEscape(eventTitle(app)),
+      'DESCRIPTION:' + icsEscape(eventDetails(app)),
+      app.company ? 'LOCATION:' + icsEscape(app.company) : null,
+      'END:VEVENT',
+      'END:VCALENDAR'
+    ].filter(Boolean).join('\r\n');
+  }
+
   function csvCell(v) {
     var s = String(v == null ? '' : v);
     return '"' + s.replace(/"/g, '""') + '"';
@@ -115,6 +176,8 @@
     removeApp: removeApp,
     counts: counts,
     filterApps: filterApps,
+    googleCalendarUrl: googleCalendarUrl,
+    ics: ics,
     csv: csv
   };
 })(window);

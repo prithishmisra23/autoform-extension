@@ -46,6 +46,16 @@
   </section>
 
   <section class="card">
+    <h2>Resume file</h2>
+    <p class="hint">Upload your resume once. On job forms FormPilot attaches it to the resume / CV upload field — including file inputs that the site hides behind a "Choose file" button.</p>
+    <div class="row">
+      <input type="file" id="resumeFile" accept=".pdf,.doc,.docx,.txt,.rtf,.odt">
+      <button class="btn" id="removeResume" type="button">Remove</button>
+    </div>
+    <p class="hint" id="resumeStatus">No resume saved.</p>
+  </section>
+
+  <section class="card">
     <h2>Custom fields</h2>
     <p class="hint">Your own keyword → value pairs for fields FormPilot doesn't know (for example "roll number" → your roll number). The field label just has to contain the keyword — or write a regular expression like /roll\s*(no|number)/i.</p>
     <div id="ruleList"></div>

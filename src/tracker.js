@@ -1,5 +1,5 @@
 /* FormPilot — job application tracker page. */
-var VERSION = '1.5.0';
+var VERSION = '1.6.0';
 var BUILD = '2026-12-31';
 
 var $ = function (id) { return document.getElementById(id); };
@@ -118,6 +118,36 @@ function renderList() {
     more.appendChild(ivLabel);
     more.appendChild(nLabel);
     main.appendChild(more);
+
+    // interview date set -> add it to a calendar in one click
+    if (a.interviewAt) {
+      var calRow = document.createElement('div');
+      calRow.className = 'cal';
+
+      var gLink = document.createElement('a');
+      gLink.className = 'calbtn';
+      gLink.href = A.googleCalendarUrl(a);
+      gLink.target = '_blank';
+      gLink.rel = 'noopener';
+      gLink.textContent = 'Add to Google Calendar';
+      calRow.appendChild(gLink);
+
+      var icsBtn = document.createElement('button');
+      icsBtn.type = 'button';
+      icsBtn.className = 'calbtn ghost';
+      icsBtn.textContent = 'Download .ics';
+      icsBtn.addEventListener('click', function () {
+        var blob = new Blob([A.ics(a)], { type: 'text/calendar' });
+        var link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = 'interview-' + (a.company || 'application').toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.ics';
+        link.click();
+        setTimeout(function () { URL.revokeObjectURL(link.href); }, 1000);
+      });
+      calRow.appendChild(icsBtn);
+
+      main.appendChild(calRow);
+    }
 
     var sel = document.createElement('select');
     A.STATUSES.forEach(function (s) {

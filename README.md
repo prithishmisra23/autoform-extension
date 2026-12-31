@@ -14,6 +14,8 @@ Chrome Manifest V3 extension · no build step · no tracking · everything stays
 - **Multiple profiles** — keep Work and Personal (or more) and switch which one fills; the popup shows the active one and can pin a different profile to one website ("Profile on this site").
 - **Test mode** — one toggle fills the form with sample data instead of your real details (handy for testing a form).
 - **Job application tracker** — press "Save to tracker" in the popup on a job page; the Applications page keeps company, role, link, applied date, **interview date and notes**, with statuses (Applied → Interview → Offer / Rejected), search, filters and CSV export. Interview date and notes can be edited right on each row.
+- **Google Calendar link** — set an interview date and the row shows **Add to Google Calendar** (opens a pre-filled event, no sign-in needed) and **Download .ics** for Apple Calendar / Outlook.
+- **Resume file** — upload your resume once in options; on job forms FormPilot attaches it to the resume / CV upload field, including the hidden file inputs that sites put behind a "Choose file" button.
 - **Learn what you typed** — type an answer by hand, press "Learn what I typed" in the panel, and the same field is filled automatically next time.
 - **Regex rules** — write a keyword as `/roll\s*(no|number)/i` in Custom fields for power matching.
 - **Works inside open shadow DOM** — forms rendered by modern web components are found too, not just plain HTML.
@@ -26,7 +28,7 @@ Chrome Manifest V3 extension · no build step · no tracking · everything stays
 - **Works on multi-step forms** — with auto-fill on, new fields that appear on the next step are filled too.
 - **Keyboard shortcut** — `Alt+Shift+F` fills the page; the toolbar badge shows how many fields the page has.
 - **Per-site switch** — "Skip this site" in the popup turns FormPilot off for one website.
-- **Never submits a form**, never touches password fields, hidden inputs, file uploads or fields that already have a value (unless you switch on *Overwrite*).
+- **Never submits a form**, never touches password fields or hidden text inputs, and never changes a field that already has a value (unless you switch on *Overwrite*). The only file it ever attaches is the resume you saved.
 
 ## Install (load unpacked)
 
@@ -54,6 +56,8 @@ Works in Chrome, Edge, Brave and other Chromium browsers with Manifest V3.
 | Use a different profile on one website | Popup **Profile on this site** dropdown |
 | Save an answer you typed by hand | **Learn what I typed** in the page panel |
 | Track a job application | Popup **+ Save to tracker**, then **Applications** |
+| Put an interview in your calendar | Set the interview date on a row → **Add to Google Calendar** |
+| Attach your resume to a form | Upload it once in options → **Resume file** |
 | Edit profile / saved answers / custom fields / AI | **Edit profile →** in the popup |
 
 ![Popup](docs/screenshot-popup.png)
@@ -88,6 +92,7 @@ A question sentence ("Why do you want this role?") can hit a short-field rule by
 | `scripting`, `activeTab` | Count the fields on the page you clicked and fill it. |
 | `contextMenus` | Right-click → "FormPilot: fill this form". |
 | `commands` | The `Alt+Shift+F` keyboard shortcut. |
+| `unlimitedStorage` | Keep your resume file in local storage without the 10 MB cap. |
 | `<all_urls>` | Forms exist on every website, so the content script runs everywhere. It only reads the page to find fields. |
 
 ## Privacy

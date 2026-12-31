@@ -49,11 +49,12 @@
   }
 
   function getSettings() {
-    return chrome.storage.local.get(['fp_profiles', 'fp_active', 'fp_profile', 'fp_custom', 'fp_rules', 'fp_ai', 'fp_prefs']).then(function (r) {
+    return chrome.storage.local.get(['fp_profiles', 'fp_active', 'fp_profile', 'fp_custom', 'fp_rules', 'fp_resume', 'fp_ai', 'fp_prefs']).then(function (r) {
       return {
         profile: activeProfile(r),
         custom: r.fp_custom || [],
         rules: r.fp_rules || [],
+        resume: r.fp_resume || null,
         ai: r.fp_ai || { enabled: false },
         prefs: r.fp_prefs || {}
       };
@@ -186,7 +187,12 @@
       if (tag === 'INPUT') {
         var type = (el.getAttribute('type') || 'text').toLowerCase();
         if (type === 'hidden' || type === 'password' || type === 'submit' || type === 'button' ||
-            type === 'reset' || type === 'image' || type === 'file' || type === 'search') continue;
+            type === 'reset' || type === 'image' || type === 'search') continue;
+        if (type === 'file') {
+          // file inputs are often display:none behind a "Choose file" button, so no visibility check
+          fields.push({ el: el, kind: 'file', type: 'file', hint: labelText(el), autocomplete: '' });
+          continue;
+        }
         if (type === 'radio') {
           var gname = el.name || ('__unnamed_' + (el.form ? 'form' : 'doc'));
           if (!radioGroups[gname]) { radioGroups[gname] = []; radioOrder.push(gname); }
@@ -273,6 +279,46 @@
     return { company: company, role: role, url: location.href };
   }
 
+  // Does this page look like a job application? (used to decide whether a
+  // file input that has no label is the resume upload)
+  function looksLikeJobForm(fields) {
+    for (var i = 0; i < fields.length; i++) {
+      if (fields[i].kind === 'file') continue;
+      var c = M.classify(fields[i].hint, fields[i].autocomplete);
+      if (c.key === 'coverLetter' || c.key === 'linkedin' || c.key === 'jobTitle' || c.key === 'company') return true;
+    }
+    return false;
+  }
+
+  function shouldAttachResume(f, jobForm) {
+    if (/resume|résumé|curriculum|\bcv\b/i.test(f.hint || '')) return true;
+    return !!jobForm;
+  }
+
+  function dataUrlToFile(res) {
+    var parts = String(res.data).split(',');
+    var meta = parts[0] || '';
+    var b64 = parts[1] || '';
+    var mime = (meta.match(/data:([^;]+)/) || [])[1] || res.type || 'application/octet-stream';
+    var bin = atob(b64);
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new File([bytes], res.name || 'resume.pdf', { type: mime });
+  }
+
+  // Put the saved resume into a file input the way a user would.
+  function attachResumeFile(f, res) {
+    return Promise.resolve().then(function () {
+      var file = dataUrlToFile(res);
+      var dt = new DataTransfer();
+      dt.items.add(file);
+      f.el.files = dt.files;
+      f.el.dispatchEvent(new Event('input', { bubbles: true }));
+      f.el.dispatchEvent(new Event('change', { bubbles: true }));
+      return true;
+    });
+  }
+
   /* ------------------------------------------------------------------ */
   /* read / write values                                                */
   /* ------------------------------------------------------------------ */
@@ -285,6 +331,7 @@
     }
     if (f.kind === 'select') return f.el.value;
     if (f.kind === 'contenteditable') return textOf(f.el);
+    if (f.kind === 'file') return (f.el.files && f.el.files[0]) ? f.el.files[0].name : '';
     return f.el.value;
   }
 
@@ -419,6 +466,7 @@
   }
 
   function restorePrev(f, prev) {
+    if (f.kind === 'file') { f.el.value = ''; return; }
     if (f.kind === 'checkbox') {
       if (f.el.checked !== prev.checked) f.el.click();
       return;
@@ -633,6 +681,8 @@
       }
 
       var prof = s.prefs.testMode ? fakeProfile() : s.profile;
+      var jobForm = looksLikeJobForm(fields);
+      var fileFields = [];
       var changes = [];
       var items = [];
       var filled = 0;
@@ -653,6 +703,11 @@
       fields.forEach(function (f) {
         var cls = M.classify(f.hint, f.autocomplete);
         f.key = cls.key;
+
+        if (f.kind === 'file') {
+          if (s.resume && s.resume.data && shouldAttachResume(f, jobForm)) fileFields.push(f);
+          return;
+        }
 
         if (f.kind === 'checkbox') {
           var cAns = M.matchCustom(f.hint, s.custom);
@@ -707,10 +762,23 @@
         }).catch(function (e) {
           aiError = 'AI: ' + (e && e.message ? e.message : String(e));
         }).then(function () {
-          return finish();
+          return finishWithResume();
         });
       }
-      return finish();
+      return finishWithResume();
+
+      // the resume file goes in last (it is async: File + DataTransfer)
+      function finishWithResume() {
+        if (!fileFields.length) return finish();
+        return attachResumeFile(fileFields[0], s.resume).then(function () {
+          var ff = fileFields[0];
+          changes.push({ f: ff, prev: { files: null }, source: 'profile' });
+          markField(ff, 'profile');
+          filled++;
+          items.push({ label: shortLabel(ff) || 'Resume file', value: s.resume.name || 'resume', source: 'profile' });
+          return finish();
+        }).catch(function () { return finish(); });
+      }
 
       function finish() {
         state.lastFill = { changes: changes, opts: opts };

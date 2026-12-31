@@ -55,5 +55,21 @@ const c = A.csv(apps);
 check('csv header', c.split('\n')[0], 'Company,Role,Status,Applied,Interview,Link,Notes');
 check('csv row', c.split('\n')[1].indexOf('"Beta","Developer","Interview"'), 0);
 
+/* ---- Google Calendar link + .ics ---- */
+const cal = A.googleCalendarUrl({ id: 'a1', company: 'Acme', role: 'Intern', url: 'https://acme.test/job', interviewAt: '2027-01-10', notes: 'Round 2' });
+check('calendar url base', cal.indexOf('https://calendar.google.com/calendar/render?action=TEMPLATE'), 0);
+check('calendar all-day range', cal.indexOf('&dates=20270110/20270111') !== -1, true);
+check('calendar title', decodeURIComponent(cal).indexOf('Interview — Acme (Intern)') !== -1, true);
+check('calendar notes in details', decodeURIComponent(cal).indexOf('Round 2') !== -1, true);
+check('calendar without interview date', A.googleCalendarUrl({ id: 'a1', interviewAt: '' }), '');
+check('calendar bad date', A.googleCalendarUrl({ id: 'a1', interviewAt: '10-01-2027' }), '');
+
+const ics = A.ics({ id: 'a1', company: 'Acme', role: 'Intern', interviewAt: '2027-01-10' });
+check('ics starts with VCALENDAR', ics.indexOf('BEGIN:VCALENDAR'), 0);
+check('ics has all-day start', ics.indexOf('DTSTART;VALUE=DATE:20270110') !== -1, true);
+check('ics has all-day end', ics.indexOf('DTEND;VALUE=DATE:20270111') !== -1, true);
+check('ics ends with VEND', ics.slice(-13), 'END:VCALENDAR');
+check('ics without date', A.ics({ id: 'a1' }), '');
+
 console.log(failures === 0 ? 'ALL TRACKER TESTS PASSED' : failures + ' FAILURES');
 process.exit(failures ? 1 : 0);

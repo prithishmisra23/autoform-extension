@@ -40,3 +40,8 @@ label.full { grid-column: 1 / -1; }
 .app .more input { padding: 5px 8px; border: 1px solid #d7d9e2; border-radius: 8px; font: inherit; font-size: 12.5px; width: 100%; }
 .app .more label { font-size: 11.5px; color: #8a8a99; font-weight: 600; }
 .app .iv { color: #7a5200; }
+
+.app .cal { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.calbtn { display: inline-block; padding: 5px 10px; border-radius: 8px; border: 1px solid #d7d9e2; background: #fff; color: #1c4ed8; font: inherit; font-size: 12.5px; font-weight: 600; text-decoration: none; cursor: pointer; }
+.calbtn:hover { background: #f5f6fb; text-decoration: none; }
+.calbtn.ghost { color: #3a3a4a; }

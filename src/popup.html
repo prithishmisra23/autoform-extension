@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="popup.css">
+  <title>FormPilot</title>
+</head>
+<body>
+  <header class="head">
+    <div class="logo">FP</div>
+    <div>
+      <div class="name">FormPilot</div>
+      <div class="sub">Autofill any form</div>
+    </div>
+  </header>
+
+  <div id="status" class="status">Checking this page…</div>
+
+  <button id="fill" class="btn primary">Fill this page</button>
+
+  <label class="toggle">
+    <input type="checkbox" id="useAI">
+    <span>Use AI for essay questions</span>
+  </label>
+  <label class="toggle">
+    <input type="checkbox" id="autoFill">
+    <span>Auto-fill when a page loads</span>
+  </label>
+
+  <div class="foot">
+    <a href="#" id="openOptions">Edit profile →</a>
+    <span id="ver"></span>
+  </div>
+
+  <div id="msg" class="msg" hidden></div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

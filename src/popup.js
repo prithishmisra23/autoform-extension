@@ -1,0 +1,115 @@
+/* FormPilot popup */
+var VERSION = '1.0.0';
+var BUILD = '2026-12-31';
+
+var $ = function (id) { return document.getElementById(id); };
+
+function currentTab() {
+  return chrome.tabs.query({ active: true, currentWindow: true }).then(function (tabs) {
+    return tabs[0] || null;
+  });
+}
+
+function setStatus(html, warn) {
+  var el = $('status');
+  el.innerHTML = html;
+  el.className = 'status' + (warn ? ' warn' : '');
+}
+
+function setMsg(text) {
+  var el = $('msg');
+  if (!text) { el.hidden = true; el.textContent = ''; return; }
+  el.hidden = false;
+  el.textContent = text;
+}
+
+function loadPrefs() {
+  return chrome.storage.local.get(['fp_prefs', 'fp_ai']).then(function (r) {
+    var prefs = Object.assign({ autoFill: false, useAI: true, overwrite: false, tickConsent: false }, r.fp_prefs || {});
+    $('useAI').checked = prefs.useAI !== false;
+    $('autoFill').checked = !!prefs.autoFill;
+    $('ver').textContent = 'v' + VERSION + ' · ' + BUILD;
+    return prefs;
+  });
+}
+
+function savePrefs(patch) {
+  return chrome.storage.local.get('fp_prefs').then(function (r) {
+    var prefs = Object.assign({ autoFill: false, useAI: true, overwrite: false, tickConsent: false }, r.fp_prefs || {}, patch);
+    return chrome.storage.local.set({ fp_prefs: prefs }).then(function () { return prefs; });
+  });
+}
+
+function countFields(tabId) {
+  return chrome.scripting.executeScript({
+    target: { tabId: tabId, allFrames: true },
+    func: function () {
+      if (window.__formpilot && typeof window.__formpilot.count === 'function') return window.__formpilot.count();
+      return document.querySelectorAll('input:not([type=hidden]), textarea, select').length;
+    }
+  }).then(function (results) {
+    return results.reduce(function (n, r) { return n + (typeof r.result === 'number' ? r.result : 0); }, 0);
+  });
+}
+
+function refreshStatus(tab) {
+  if (!tab || tab.id == null) { setStatus('No active tab.', true); return Promise.resolve(0); }
+  if (/^(chrome|edge|about|chrome-extension):/i.test(tab.url || '')) {
+    setStatus('FormPilot can’t run on this page. Open a normal website.', true);
+    return Promise.resolve(0);
+  }
+  return countFields(tab.id).then(function (n) {
+    if (n > 0) setStatus('<b>' + n + '</b> field' + (n === 1 ? '' : 's') + ' detected on this page.');
+    else setStatus('No form fields found on this page yet.', true);
+    return n;
+  }).catch(function () {
+    setStatus('Reload this page, then open FormPilot again.', true);
+    return 0;
+  });
+}
+
+function fill(tab, useAI) {
+  var msg = { type: 'FP_FILL', opts: { useAI: useAI, overwrite: false } };
+  return chrome.tabs.sendMessage(tab.id, msg).then(function () {
+    setMsg('Filling… check the highlighted fields and the panel on the page.');
+  }).catch(function () {
+    // content script not there yet (page loaded before install) -> inject then retry
+    return chrome.scripting.executeScript({
+      target: { tabId: tab.id, allFrames: true },
+      files: ['src/matcher.js', 'src/content.js']
+    }).then(function () {
+      return chrome.tabs.sendMessage(tab.id, msg);
+    }).then(function () {
+      setMsg('Filling… check the highlighted fields and the panel on the page.');
+    }).catch(function (e) {
+      setMsg('Can’t fill this page. Reload it and try again.');
+    });
+  });
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+  var tab = null;
+
+  loadPrefs();
+  currentTab().then(function (t) {
+    tab = t;
+    return refreshStatus(tab);
+  });
+
+  $('fill').addEventListener('click', function () {
+    if (!tab || tab.id == null) return;
+    var useAI = $('useAI').checked;
+    $('fill').disabled = true;
+    fill(tab, useAI).then(function () {
+      $('fill').disabled = false;
+    });
+  });
+
+  $('useAI').addEventListener('change', function () { savePrefs({ useAI: $('useAI').checked }); });
+  $('autoFill').addEventListener('change', function () { savePrefs({ autoFill: $('autoFill').checked }); });
+
+  $('openOptions').addEventListener('click', function (e) {
+    e.preventDefault();
+    chrome.runtime.openOptionsPage();
+  });
+});

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="options.css">
+  <title>FormPilot — Settings</title>
+</head>
+<body>
+<main class="wrap">
+  <header class="top">
+    <div class="logo">FP</div>
+    <div>
+      <h1>FormPilot</h1>
+      <p class="sub">Your details stay in this browser (chrome.storage.local). They are sent to your AI endpoint only when you ask for AI answers.</p>
+    </div>
+  </header>
+
+  <section class="card">
+    <h2>Profile</h2>
+    <p class="hint">These fill contact, address, work and education fields on any website.</p>
+    <div id="profileFields"></div>
+  </section>
+
+  <section class="card">
+    <h2>Reusable answers</h2>
+    <p class="hint">Questions that come up again and again. FormPilot matches the question text and uses your answer instead of AI.</p>
+    <div id="customList"></div>
+    <button class="btn" id="addCustom" type="button">+ Add answer</button>
+  </section>
+
+  <section class="card">
+    <h2>AI (optional)</h2>
+    <p class="hint">Any OpenAI-compatible chat completions endpoint works. Leave this off to use only your profile and saved answers.</p>
+    <label class="check"><input type="checkbox" id="aiEnabled"> Enable AI for essay questions</label>
+    <div class="grid">
+      <label>API endpoint (full URL) <input id="aiEndpoint" type="url" placeholder="https://api.openai.com/v1/chat/completions" autocomplete="off"></label>
+      <label>API key <input id="aiKey" type="password" placeholder="paste your key" autocomplete="off"></label>
+      <label>Model <input id="aiModel" type="text" placeholder="the model name from your provider" autocomplete="off"></label>
+    </div>
+    <div class="row">
+      <button class="btn" id="testAI" type="button">Test AI connection</button>
+      <span id="aiTestMsg" class="msg"></span>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Behaviour</h2>
+    <label class="check"><input type="checkbox" id="prefOverwrite"> Overwrite fields that already have a value</label>
+    <label class="check"><input type="checkbox" id="prefConsent"> Tick consent / terms checkboxes</label>
+    <label class="check"><input type="checkbox" id="prefAutoFill"> Auto-fill when a page loads</label>
+  </section>
+
+  <section class="card">
+    <h2>Backup</h2>
+    <p class="hint">Export your profile as JSON, or paste one to import. The API key is never exported.</p>
+    <textarea id="backup" rows="6" placeholder='{"profile":{...},"custom":[...]}'></textarea>
+    <div class="row">
+      <button class="btn" id="exportBtn" type="button">Export to text</button>
+      <button class="btn" id="importBtn" type="button">Import from text</button>
+    </div>
+  </section>
+
+  <div class="savebar">
+    <button class="btn primary" id="save" type="button">Save changes</button>
+    <span id="saveMsg" class="msg"></span>
+    <span class="ver" id="ver"></span>
+  </div>
+</main>
+<script src="options.js"></script>
+</body>
+</html>

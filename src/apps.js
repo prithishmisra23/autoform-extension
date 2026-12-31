@@ -142,6 +142,21 @@
       (app.company ? '&location=' + encodeURIComponent(app.company) : '');
   }
 
+  // Outlook.com / Office 365 "add event" deeplink (no sign-in step beyond Outlook itself).
+  function outlookCalendarUrl(app) {
+    if (!app || !app.interviewAt) return '';
+    var d = dateStamp(app.interviewAt);
+    if (!d) return '';
+    var end = nextDay(d);
+    var iso = function (x) { return x.slice(0, 4) + '-' + x.slice(4, 6) + '-' + x.slice(6, 8); };
+    return 'https://outlook.live.com/calendar/0/deeplink/compose' +
+      '?path=%2Fcalendar%2Faction%2Fcompose&rru=addevent' +
+      '&subject=' + encodeURIComponent(eventTitle(app)) +
+      '&startdt=' + iso(d) + '&enddt=' + iso(end) + '&allday=true' +
+      '&body=' + encodeURIComponent(eventDetails(app)) +
+      (app.company ? '&location=' + encodeURIComponent(app.company) : '');
+  }
+
   function icsEscape(s) {
     return String(s == null ? '' : s).replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;');
   }
@@ -195,6 +210,7 @@
     dueFollowUps: dueFollowUps,
     addDays: addDays,
     googleCalendarUrl: googleCalendarUrl,
+    outlookCalendarUrl: outlookCalendarUrl,
     ics: ics,
     csv: csv
   };

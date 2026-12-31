@@ -1,5 +1,5 @@
 /* FormPilot — job application tracker page. */
-var VERSION = '1.9.0';
+var VERSION = '1.10.0';
 var BUILD = '2026-12-31';
 
 var $ = function (id) { return document.getElementById(id); };
@@ -155,6 +155,14 @@ function renderList() {
       gLink.rel = 'noopener';
       gLink.textContent = 'Add to Google Calendar';
       calRow.appendChild(gLink);
+
+      var oLink = document.createElement('a');
+      oLink.className = 'calbtn';
+      oLink.href = A.outlookCalendarUrl(a);
+      oLink.target = '_blank';
+      oLink.rel = 'noopener';
+      oLink.textContent = 'Add to Outlook';
+      calRow.appendChild(oLink);
 
       var icsBtn = document.createElement('button');
       icsBtn.type = 'button';

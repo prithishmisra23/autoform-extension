@@ -25,7 +25,7 @@ WHAT IT DOES
 • Learn what you typed: save a hand-typed answer as a rule
 • Regex keyword rules for power users
 • Job application tracker: save a job page, track Applied / Interview / Offer / Rejected, add an interview date and notes, search and export CSV
-• Add an interview to Google Calendar (or download an .ics) in one click
+• Add an interview to Google Calendar, Outlook, or download an .ics — one click, no sign-in
 • Follow-up reminders: a follow-up date per application, a "follow up now" mark and a daily browser notification
 • Attach your saved resume and cover letter to their upload fields, including hidden file inputs
 • Works inside open shadow DOM forms

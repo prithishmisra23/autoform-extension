@@ -80,6 +80,13 @@ check('calendar notes in details', decodeURIComponent(cal).indexOf('Round 2') !=
 check('calendar without interview date', A.googleCalendarUrl({ id: 'a1', interviewAt: '' }), '');
 check('calendar bad date', A.googleCalendarUrl({ id: 'a1', interviewAt: '10-01-2027' }), '');
 
+const ol = A.outlookCalendarUrl({ id: 'a1', company: 'Acme', role: 'Intern', url: 'https://acme.test/job', interviewAt: '2027-01-10', notes: 'Round 2' });
+check('outlook url base', ol.indexOf('https://outlook.live.com/calendar/0/deeplink/compose'), 0);
+check('outlook all-day dates', ol.indexOf('&startdt=2027-01-10&enddt=2027-01-11&allday=true') !== -1, true);
+check('outlook title', decodeURIComponent(ol).indexOf('Interview — Acme (Intern)') !== -1, true);
+check('outlook without date', A.outlookCalendarUrl({ id: 'a1', interviewAt: '' }), '');
+check('outlook bad date', A.outlookCalendarUrl({ id: 'a1', interviewAt: '10-01-2027' }), '');
+
 const ics = A.ics({ id: 'a1', company: 'Acme', role: 'Intern', interviewAt: '2027-01-10' });
 check('ics starts with VCALENDAR', ics.indexOf('BEGIN:VCALENDAR'), 0);
 check('ics has all-day start', ics.indexOf('DTSTART;VALUE=DATE:20270110') !== -1, true);

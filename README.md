@@ -1,80 +1,116 @@
-# FormPilot — autofill any form
+# FormPilot
 
-A Chrome (Manifest V3) extension that finds the fields on any web form, fills them from a profile you save once, and asks an AI for the essay-style questions you leave blank. You review the highlighted fields and submit the form yourself. It never clicks submit.
+**Autofill any web form from one saved profile — and let AI answer the essay questions. You review the highlights, then submit yourself.**
 
-## Install (load unpacked)
+Chrome Manifest V3 extension · no build step · no tracking · everything stays in your browser.
 
-1. Open `chrome://extensions` and turn on **Developer mode**.
-2. Click **Load unpacked** and pick this folder (`formpilot/`).
-3. Click the FormPilot icon → **Edit profile →**, fill in your details, **Save changes**.
-4. Open any form, click the icon, press **Fill this page**.
-
-Works in Chrome, Edge, Brave and any Chromium browser with Manifest V3. Firefox needs a small manifest tweak (not covered here).
+![FormPilot filling a form](docs/screenshot-fill.png)
 
 ## What it does
 
-- **Detects fields** on any page: inputs, textareas, selects, radios, checkboxes, contenteditable boxes, inside iframes too.
-- **Understands the label** from `<label>`, `aria-label`, `aria-labelledby`, `placeholder`, `name`, `id`, `autocomplete`, nearby label text and `<fieldset><legend>`.
-- **Matches 30+ profile keys** (name, email, phone, address, city, state, PIN, country, DOB, LinkedIn, GitHub, website, company, role, school, degree, major, graduation year, GPA, experience, salary, start date, bio, cover letter, gender) with rules plus the HTML `autocomplete` attribute.
-- **Reusable answers**: save your answer to a question once (e.g. "Why do you want this role?") and FormPilot reuses it whenever the question text matches.
-- **AI (optional)**: anything still empty goes to your OpenAI-compatible endpoint in one batch. You set the endpoint, key and model in options. Off by default.
-- **Review before submit**: filled fields get a blue outline (amber for AI answers), a panel lists what went in, and **Undo** puts every field back the way it was.
-- **Never touches**: password fields, hidden inputs, file uploads, buttons, and any field that already has a value (unless you turn on "Overwrite").
-- **Auto-fill on page load** is a toggle, off by default.
+- **Finds the fields on any page** — inputs, textareas, selects, radio groups, checkboxes and contenteditable boxes, including inside iframes.
+- **Understands what each field wants** from its `<label>`, `aria-label`, `aria-labelledby`, `placeholder`, `name`, `id`, `autocomplete` attribute, nearby label text and `<fieldset><legend>`.
+- **Fills from your profile** with 28 rules (name, email, phone, address, city, state, PIN, country, date of birth, LinkedIn, GitHub, website, company, role, school, degree, major, graduation year, GPA, years of experience, salary, start date, bio, cover letter, gender).
+- **Reuses your saved answers** — write "Why do you want this role?" once, and FormPilot matches the question text next time.
+- **Asks AI for the rest** (optional, your own OpenAI-compatible endpoint) — one batch for the fields left empty.
+- **Shows a review panel** — blue outline for profile values, amber for AI answers, with **Undo** to put everything back.
+- **Never submits a form**, never touches password fields, hidden inputs, file uploads or fields that already have a value (unless you switch on *Overwrite*).
 
-## Permissions it asks for
+## Install (load unpacked)
 
-| Permission | Why |
+1. Download this repo — **Code → Download ZIP**, or `git clone https://github.com/prithishmisra23/autoform.git`
+2. Open `chrome://extensions` and turn on **Developer mode**
+3. **Load unpacked** → pick the `autoform` folder (the one with `manifest.json`)
+4. Click the FormPilot icon → **Edit profile →** → fill your details → **Save changes**
+5. Open any form, click the icon, press **Fill this page**
+
+Works in Chrome, Edge, Brave and other Chromium browsers with Manifest V3.
+
+## Using it
+
+| Action | How |
 | --- | --- |
-| `storage` | Save your profile, saved answers and settings in this browser only. |
-| `scripting` / `activeTab` | Count fields and fill the page you clicked on. |
-| `contextMenus` | Right-click → "FormPilot: fill this form". |
-| `<all_urls>` | Forms live on every site, so the content script must run everywhere. It only reads the page to find fields and never sends anything anywhere unless you press Fill. |
+| Fill the current page | Toolbar icon → **Fill this page** |
+| Fill + AI essays | Tick **Use AI for essay questions** in the popup |
+| Fill from the right-click menu | Right-click the page → **FormPilot: fill this form** |
+| Fill automatically on page load | Popup toggle **Auto-fill when a page loads** |
+| Undo a fill | **Undo** in the panel on the page |
+| Edit profile / saved answers / AI | **Edit profile →** in the popup |
 
-## Privacy
+![Popup](docs/screenshot-popup.png)
 
-- Profile and saved answers live in `chrome.storage.local` in your own browser. Nothing is sent to any server by the extension.
-- The only outbound request is to the AI endpoint **you** configure, made from the background worker, and only when AI is enabled and you press Fill. The API key stays in the worker; page scripts never see it.
-- The extension never submits a form, never logs keystrokes and never reads password fields.
+![Options page](docs/screenshot-options.png)
 
 ## AI setup (optional)
 
-Options → AI:
-- **Endpoint**: a chat-completions URL that accepts the OpenAI request shape, e.g. `https://api.openai.com/v1/chat/completions`.
-- **API key**: your provider key.
-- **Model**: the model name from your provider's dashboard.
-- Press **Test AI connection** to check.
+Options → **AI**:
 
-## Files
+- **Endpoint** — a chat-completions URL that accepts the OpenAI request shape, e.g. `https://api.openai.com/v1/chat/completions`
+- **API key** — your provider key
+- **Model** — the model name from your provider's dashboard
+
+Press **Test AI connection** to check. The key stays in the background worker; the content script never sees it. With AI off, FormPilot only uses your profile and saved answers.
+
+## How a field gets its value
+
+1. `autocomplete` attribute → profile key (fastest, most reliable).
+2. Otherwise the label text is normalised and matched against 28 ordered rules in `src/matcher.js`.
+3. No profile value → your saved answers (`fp_custom`) are matched by question similarity.
+4. Still empty and AI is on → the remaining fields go to the AI in one batch, as JSON.
+5. Each value is written with the native setter and an `input`/`change` event, so React and Vue forms see it.
+
+A question sentence ("Why do you want this role?") can hit a short-field rule by accident, so essay-like fields only accept the two essay keys (`summary`, `coverLetter`) — everything else goes to your saved answers or the AI.
+
+## Permissions
+
+| Permission | Why |
+| --- | --- |
+| `storage` | Save your profile, saved answers and settings in this browser. |
+| `scripting`, `activeTab` | Count the fields on the page you clicked and fill it. |
+| `contextMenus` | Right-click → "FormPilot: fill this form". |
+| `<all_urls>` | Forms exist on every website, so the content script runs everywhere. It only reads the page to find fields. |
+
+## Privacy
+
+- Profile, saved answers and settings live in `chrome.storage.local` — nothing is uploaded anywhere.
+- The only outbound request is to the AI endpoint **you** configure, made by the background worker, and only when AI is on and you press Fill.
+- No analytics, no telemetry, no keystroke logging, no password fields.
+
+## Project layout
 
 ```
-formpilot/
-  manifest.json          MV3 manifest
-  icons/                 16 / 48 / 128 px
-  src/
-    matcher.js           field classification rules (hint -> profile key)
-    content.js           detection, filling, highlighting, review panel, undo
-    background.js        context menu + AI proxy (holds the key)
-    popup.html/.css/.js  toolbar popup
-    options.html/.css/.js  profile, saved answers, AI, behaviour, backup
-  README.md
+manifest.json            MV3 manifest
+icons/                   16 / 48 / 128 px
+src/
+  matcher.js             field classification rules (hint -> profile key)
+  content.js             detection, filling, highlights, review panel, undo
+  background.js          context menu + AI proxy (holds the API key)
+  popup.html/.css/.js    toolbar popup
+  options.html/.css/.js  profile, saved answers, AI, behaviour, backup
+test/
+  matcher.test.js        unit tests for the matcher (no dependencies)
+  e2e.js                 real-Chrome test of the content script (puppeteer-core)
+  fixture.html           the 23-field test form
+docs/                    screenshots + Chrome Web Store listing text
 ```
 
-## Publishing to the Chrome Web Store
+## Development
 
-1. Zip the `formpilot/` folder (the folder itself is the extension root — `manifest.json` at its top level).
-2. Chrome Web Store Developer Dashboard → **New item** → upload the zip.
-3. Fill the listing; the privacy tab asks what data you collect: say **none** (the profile never leaves the device) and that the extension does not sell or transfer user data.
-4. Justify the `<all_urls>` permission with the text above ("forms exist on every website; the content script only detects fields").
-5. Submit for review.
+```bash
+npm test          # matcher unit tests, no dependencies
+npm i             # installs puppeteer-core for the e2e test
+CHROME_PATH=/path/to/chrome npm run test:e2e
+```
+
+After changing code, reload the extension at `chrome://extensions` (↻ on the card) and reload the page you are testing.
 
 ## Known limits
 
-- A form rendered entirely inside a closed shadow root cannot be read.
-- Cross-origin iframes are handled (content script runs in all frames), but a frame the browser blocks from extension scripts is not.
-- The AI returns a best guess for unknown questions — check amber-outlined fields before submitting.
+- A form rendered entirely inside a **closed shadow root** cannot be read.
+- Cross-origin iframes are handled (the content script runs in all frames); a frame the browser blocks from extensions is not.
+- AI answers are best guesses — check the amber-outlined fields before submitting.
 - No Firefox build yet.
 
-## Version
+## License
 
-v1.0.0 · build 2026-12-31 (shown in the popup and options footer).
+MIT © 2026 Prithish Misra

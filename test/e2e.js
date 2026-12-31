@@ -1,0 +1,197 @@
+/* End-to-end test: inject src/matcher.js + src/content.js into a real Chrome page
+   (with a stubbed chrome.* API) and check detection, filling, the review panel, undo
+   and the AI path.
+
+   Needs: node 18+, `npm i puppeteer-core`, and a Chrome/Chromium binary.
+   Run:   CHROME_PATH=/path/to/chrome node test/e2e.js
+   (CHROME_PATH defaults to /usr/local/bin/chromium, then google-chrome on PATH.) */
+
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+
+const ROOT = path.join(__dirname, 'fixture.html');
+const SRC = path.join(__dirname, '..', 'src');
+const PORT = 8765;
+
+const PROFILE = {
+  fullName: 'Prithish Misra', firstName: 'Prithish', lastName: 'Misra',
+  email: 'prithish@example.com', phone: '9876543210',
+  address: '12 MG Road', city: 'Chennai', state: 'Tamil Nadu', zip: '600001', country: 'India',
+  dob: '2005-04-12', gender: 'Male',
+  linkedin: 'https://linkedin.com/in/prithish', github: 'https://github.com/prithish', website: 'https://codecapitalcoffee.com',
+  company: 'None', jobTitle: 'Student', yearsExperience: '1',
+  school: 'SRM Institute of Science and Technology', degree: 'B.Tech', major: 'Computer Science',
+  gradYear: '2029', gpa: '9.1', salary: '50000', startDate: '2027-06-01',
+  summary: 'Second-year B.Tech student who builds small web apps.', coverLetter: 'Dear team, I build things.'
+};
+const CUSTOM = [{ question: 'How did you hear about us?', answer: 'LinkedIn' }];
+
+function startServer() {
+  return new Promise((resolve) => {
+    const srv = http.createServer((req, res) => {
+      fs.readFile(ROOT, (e, buf) => {
+        if (e) { res.writeHead(404); res.end('nf'); return; }
+        res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+        res.end(buf);
+      });
+    });
+    srv.listen(PORT, '127.0.0.1', () => resolve(srv));
+  });
+}
+
+async function prep(page, store, aiOn) {
+  await page.evaluateOnNewDocument((store, hasAi) => {
+    window.__fpStore = store;
+    window.chrome = {
+      storage: { local: { get: () => Promise.resolve(window.__fpStore), set: () => Promise.resolve() } },
+      runtime: {
+        onMessage: { addListener: () => {} },
+        sendMessage: (msg) => {
+          if (!hasAi) return Promise.resolve({ ok: false, error: 'AI disabled' });
+          const data = {};
+          (msg.payload.fields || []).forEach((f) => { data[String(f.i)] = 'AI answer for field ' + f.i; });
+          return Promise.resolve({ ok: true, data });
+        }
+      }
+    };
+  }, store, aiOn);
+}
+
+function readValues(page) {
+  return page.evaluate(() => {
+    const v = (id) => { const el = document.getElementById(id); return el ? el.value : null; };
+    return {
+      fn: v('fn'), ln: v('ln'), em: v('em'), ph: v('ph'), ad: v('ad'), ct: v('ct'), st: v('st'), zp: v('zp'),
+      co: v('co'), db: v('db'), li: v('li'), un: v('un'), dg: v('dg'), mj: v('mj'), gy: v('gy'), gp: v('gp'),
+      ye: v('ye'), sl: v('sl'), sm: v('sm'), why: v('why'), hear: v('hear'),
+      agree: document.getElementById('agree').checked, pw: v('pw'),
+      gender: Array.from(document.querySelectorAll('input[name=gender]')).filter((r) => r.checked).map((r) => r.value).join(',')
+    };
+  });
+}
+
+(async () => {
+  let puppeteer;
+  try {
+    puppeteer = require('puppeteer-core');
+  } catch (e) {
+    console.log('SKIP: puppeteer-core is not installed. Run: npm i puppeteer-core');
+    process.exit(0);
+  }
+  const executablePath = process.env.CHROME_PATH || '/usr/local/bin/chromium';
+  if (!fs.existsSync(executablePath)) {
+    console.log('SKIP: no Chrome binary at ' + executablePath + '. Set CHROME_PATH.');
+    process.exit(0);
+  }
+
+  const server = await startServer();
+  const browser = await puppeteer.launch({
+    executablePath,
+    headless: true,
+    args: ['--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu']
+  });
+
+  let failures = 0;
+  const check = (name, got, want) => {
+    const ok = JSON.stringify(got) === JSON.stringify(want);
+    if (!ok) { failures++; console.log('  FAIL ' + name + ' -> got ' + JSON.stringify(got) + ', want ' + JSON.stringify(want)); }
+    else console.log('  ok   ' + name);
+  };
+
+  try {
+    /* ---- A: profile fill, no AI ---- */
+    const page = await browser.newPage();
+    const errs = [];
+    page.on('pageerror', (e) => errs.push(e.message));
+    await prep(page, {
+      fp_profile: PROFILE, fp_custom: CUSTOM,
+      fp_ai: { enabled: false }, fp_prefs: { autoFill: false, useAI: true, overwrite: false, tickConsent: false }
+    }, false);
+    await page.goto('http://127.0.0.1:' + PORT + '/', { waitUntil: 'load' });
+    await page.addScriptTag({ path: path.join(SRC, 'matcher.js') });
+    await page.addScriptTag({ path: path.join(SRC, 'content.js') });
+
+    const res = await page.evaluate(() => window.__formpilot.fill({ useAI: false }));
+    console.log('A: fill summary ' + JSON.stringify({ filled: res.filled, total: res.total, skipped: res.skipped }));
+    const vals = await readValues(page);
+
+    check('first name', vals.fn, 'Prithish');
+    check('last name (placeholder only)', vals.ln, 'Misra');
+    check('email', vals.em, 'prithish@example.com');
+    check('phone', vals.ph, '9876543210');
+    check('address', vals.ad, '12 MG Road');
+    check('city stays prefilled (skipped)', vals.ct, 'Mumbai');
+    check('state', vals.st, 'Tamil Nadu');
+    check('zip', vals.zp, '600001');
+    check('country select', vals.co, 'IN');
+    check('dob date input', vals.db, '2005-04-12');
+    check('linkedin', vals.li, 'https://linkedin.com/in/prithish');
+    check('university', vals.un, 'SRM Institute of Science and Technology');
+    check('degree', vals.dg, 'B.Tech');
+    check('major', vals.mj, 'Computer Science');
+    check('graduation year', vals.gy, '2029');
+    check('cgpa', vals.gp, '9.1');
+    check('years of experience', vals.ye, '1');
+    check('salary', vals.sl, '50000');
+    check('summary textarea', vals.sm, PROFILE.summary);
+    check('radio gender', vals.gender, 'male');
+    check('saved answer', vals.hear, 'LinkedIn');
+    check('essay left empty without AI', vals.why, '');
+    check('consent checkbox NOT ticked', vals.agree, false);
+    check('password untouched', vals.pw, '');
+    check('form not submitted', await page.evaluate(() => !!window.__submitted), false);
+
+    const panel = await page.evaluate(() => {
+      const host = document.getElementById('formpilot-root');
+      if (!host) return null;
+      const sr = host.shadowRoot;
+      return { hidden: sr.querySelector('.fp-panel').hidden, badge: sr.querySelector('.fp-badge').textContent, rows: sr.querySelectorAll('.fp-list li').length };
+    });
+    console.log('A: panel ' + JSON.stringify(panel));
+    check('panel visible', panel && panel.hidden, false);
+    check('highlights present', await page.evaluate(() => document.querySelectorAll('.fp-filled').length) > 10, true);
+    check('no page errors', errs, []);
+
+    await page.evaluate(() => document.getElementById('formpilot-root').shadowRoot.querySelector('.fp-undo').click());
+    const after = await page.evaluate(() => ({
+      fn: document.getElementById('fn').value,
+      ct: document.getElementById('ct').value,
+      co: document.getElementById('co').value,
+      radio: Array.from(document.querySelectorAll('input[name=gender]')).some((r) => r.checked),
+      hl: document.querySelectorAll('.fp-filled, .fp-filled-ai').length
+    }));
+    check('undo clears first name', after.fn, '');
+    check('undo keeps prefilled city', after.ct, 'Mumbai');
+    check('undo clears select', after.co, '');
+    check('undo unchecks radio', after.radio, false);
+    check('undo clears highlights', after.hl, 0);
+    await page.close();
+
+    /* ---- B: AI fills the leftover essay ---- */
+    const page2 = await browser.newPage();
+    const errs2 = [];
+    page2.on('pageerror', (e) => errs2.push(e.message));
+    await prep(page2, {
+      fp_profile: PROFILE, fp_custom: CUSTOM,
+      fp_ai: { enabled: true }, fp_prefs: { autoFill: false, useAI: true, overwrite: false, tickConsent: false }
+    }, true);
+    await page2.goto('http://127.0.0.1:' + PORT + '/', { waitUntil: 'load' });
+    await page2.addScriptTag({ path: path.join(SRC, 'matcher.js') });
+    await page2.addScriptTag({ path: path.join(SRC, 'content.js') });
+    await page2.evaluate(() => window.__formpilot.fill({ useAI: true }));
+    const v2 = await readValues(page2);
+    check('AI filled the essay', /^AI answer for field \d+$/.test(v2.why), true);
+    check('AI amber highlight exists', await page2.evaluate(() => document.querySelectorAll('.fp-filled-ai').length) >= 1, true);
+    check('profile field still correct', v2.fn, 'Prithish');
+    check('no page errors (AI run)', errs2, []);
+  } catch (e) {
+    console.error('TEST ERROR: ' + ((e && e.stack) || e));
+    failures++;
+  } finally {
+    await browser.close();
+    server.close();
+    console.log(failures === 0 ? '\nALL E2E TESTS PASSED' : '\n' + failures + ' FAILURES');
+    process.exit(failures ? 1 : 0);
+  }
+})();

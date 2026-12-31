@@ -1,5 +1,5 @@
 /* FormPilot popup */
-var VERSION = '1.3.0';
+var VERSION = '1.4.0';
 var BUILD = '2026-12-31';
 
 var $ = function (id) { return document.getElementById(id); };
@@ -158,6 +158,21 @@ function fill(tab, useAI, overwrite) {
   });
 }
 
+function saveToTracker(tab) {
+  if (!tab || tab.id == null) return Promise.resolve();
+  var fallback = { company: hostOf(tab), role: (tab.title || '').slice(0, 120), url: tab.url || '' };
+  return chrome.tabs.sendMessage(tab.id, { type: 'FP_PAGE_INFO' }).catch(function () { return null; }).then(function (info) {
+    var data = info && info.company ? info : fallback;
+    return chrome.storage.local.get('fp_apps').then(function (r) {
+      var apps = Array.isArray(r.fp_apps) ? r.fp_apps : [];
+      var app = window.FormPilotApps.addApp(apps, data);
+      return chrome.storage.local.set({ fp_apps: apps }).then(function () {
+        setMsg('Saved: ' + (app.company || 'page') + (app.role ? ' — ' + app.role : ''));
+      });
+    });
+  });
+}
+
 document.addEventListener('DOMContentLoaded', function () {
   var tab = null;
 
@@ -194,5 +209,15 @@ document.addEventListener('DOMContentLoaded', function () {
   $('openOptions').addEventListener('click', function (e) {
     e.preventDefault();
     chrome.runtime.openOptionsPage();
+  });
+
+  $('openTracker').addEventListener('click', function () {
+    chrome.tabs.create({ url: chrome.runtime.getURL('src/tracker.html') });
+  });
+
+  $('saveApp').addEventListener('click', function () {
+    if (!tab || tab.id == null) return;
+    $('saveApp').disabled = true;
+    saveToTracker(tab).then(function () { $('saveApp').disabled = false; });
   });
 });

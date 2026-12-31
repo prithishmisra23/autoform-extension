@@ -1,11 +1,11 @@
 {
   "name": "formpilot",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "private": true,
   "description": "Chrome MV3 extension that fills any web form from your saved profile, with optional AI for essay questions.",
   "license": "MIT",
   "scripts": {
-    "test": "node test/matcher.test.js",
+    "test": "node test/matcher.test.js && node test/apps.test.js",
     "test:e2e": "node test/e2e.js"
   },
   "devDependencies": {

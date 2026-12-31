@@ -159,6 +159,11 @@ function readValues(page) {
     check('highlights present', await page.evaluate(() => document.querySelectorAll('.fp-filled').length) > 10, true);
     check('no page errors', errs, []);
 
+    const info = await page.evaluate(() => window.__formpilot.info());
+    check('page info: company from hostname', info.company, '127.0.0.1');
+    check('page info: role from h1', info.role, 'Apply for the internship');
+    check('page info: url', /^http:\/\/127\.0\.0\.1:8765\//.test(info.url), true);
+
     await page.evaluate(() => document.getElementById('formpilot-root').shadowRoot.querySelector('.fp-undo').click());
     const after = await page.evaluate(() => ({
       fn: document.getElementById('fn').value,

@@ -24,6 +24,7 @@ WHAT IT DOES
 • Test mode: fill a form with sample data
 • Learn what you typed: save a hand-typed answer as a rule
 • Regex keyword rules for power users
+• Job application tracker: save a job page, track Applied / Interview / Offer / Rejected, search and export CSV
 • Works inside open shadow DOM forms
 • Import your profile from resume text with AI
 • Per-value source dots: profile, saved answer, keyword rule, AI

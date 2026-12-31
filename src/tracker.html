@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="tracker.css">
+  <title>FormPilot — Applications</title>
+</head>
+<body>
+<main class="wrap">
+  <header class="top">
+    <div class="logo">FP</div>
+    <div>
+      <h1>Applications</h1>
+      <p class="sub" id="summary">No applications yet.</p>
+    </div>
+  </header>
+
+  <section class="card">
+    <h2>Add an application</h2>
+    <div class="grid">
+      <label>Company <input id="company" type="text" placeholder="Acme Corp"></label>
+      <label>Role <input id="role" type="text" placeholder="Software Intern"></label>
+      <label>Link <input id="url" type="url" placeholder="https://..."></label>
+      <label>Status
+        <select id="status">
+          <option value="applied">Applied</option>
+          <option value="interview">Interview</option>
+          <option value="offer">Offer</option>
+          <option value="rejected">Rejected</option>
+        </select>
+      </label>
+      <label>Date <input id="date" type="date"></label>
+    </div>
+    <div class="row">
+      <button class="btn primary" id="add" type="button">Add application</button>
+      <span id="msg" class="msg"></span>
+    </div>
+  </section>
+
+  <div class="tabs" id="tabs"></div>
+  <input id="search" class="search" type="search" placeholder="Search company or role…">
+
+  <div id="list"></div>
+
+  <div class="row foot">
+    <button class="btn" id="exportCsv" type="button">Export CSV</button>
+    <span class="ver" id="ver"></span>
+  </div>
+</main>
+<script src="apps.js"></script>
+<script src="tracker.js"></script>
+</body>
+</html>

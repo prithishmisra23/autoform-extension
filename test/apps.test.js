@@ -1,0 +1,45 @@
+/* Unit tests for src/apps.js (job application tracker logic) — no dependencies.
+   Run: node test/apps.test.js */
+
+global.window = global;
+require('../src/apps.js');
+const A = global.FormPilotApps;
+
+let failures = 0;
+function check(name, got, want) {
+  const ok = JSON.stringify(got) === JSON.stringify(want);
+  if (!ok) { failures++; console.log('  FAIL ' + name + ' -> got ' + JSON.stringify(got) + ', want ' + JSON.stringify(want)); }
+}
+
+const apps = [];
+const a1 = A.addApp(apps, { company: 'Acme', role: 'Intern', url: 'https://acme.test/job', appliedAt: '2026-12-01' });
+const a2 = A.addApp(apps, { company: 'Beta', role: 'Developer', status: 'interview' });
+
+check('add: newest first', apps[0].id, a2.id);
+check('add: default status', a1.status, 'applied');
+check('add: keeps given status', a2.status, 'interview');
+check('add: date given', a1.appliedAt, '2026-12-01');
+check('add: date defaults to today', a2.appliedAt, A.today());
+check('add: bad status falls back', A.newApp({ status: 'nope' }).status, 'applied');
+
+check('counts', A.counts(apps), { applied: 1, interview: 1, offer: 0, rejected: 0, total: 2 });
+check('setStatus ok', A.setStatus(apps, a1.id, 'offer'), true);
+check('setStatus applied', apps.find((x) => x.id === a1.id).status, 'offer');
+check('setStatus rejects unknown', A.setStatus(apps, a1.id, 'zzz'), false);
+
+check('filter by status', A.filterApps(apps, 'offer', '').length, 1);
+check('filter all', A.filterApps(apps, 'all', '').length, 2);
+check('filter by query (company)', A.filterApps(apps, 'all', 'beta').length, 1);
+check('filter by query (role)', A.filterApps(apps, 'all', 'intern').length, 1);
+check('filter no match', A.filterApps(apps, 'all', 'zzzz').length, 0);
+
+check('remove ok', A.removeApp(apps, a1.id), true);
+check('remove unknown', A.removeApp(apps, 'nope'), false);
+check('counts after remove', A.counts(apps).total, 1);
+
+const c = A.csv(apps);
+check('csv header', c.split('\n')[0], 'Company,Role,Status,Applied,Link,Notes');
+check('csv row', c.split('\n')[1].indexOf('"Beta","Developer","Interview"'), 0);
+
+console.log(failures === 0 ? 'ALL TRACKER TESTS PASSED' : failures + ' FAILURES');
+process.exit(failures ? 1 : 0);

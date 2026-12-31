@@ -259,6 +259,20 @@
     return collectFields().length;
   }
 
+  // Company / role / url of the page, for the job application tracker.
+  function pageInfo() {
+    var company = '';
+    var og = document.querySelector('meta[property="og:site_name"]');
+    if (og && og.content) company = og.content;
+    if (!company) company = (location.hostname || '').replace(/^www\./, '');
+    var role = '';
+    var h1 = document.querySelector('h1');
+    if (h1) role = textOf(h1);
+    if (!role) role = (document.title || '').slice(0, 120);
+    if (role.length > 120) role = role.slice(0, 117) + '…';
+    return { company: company, role: role, url: location.href };
+  }
+
   /* ------------------------------------------------------------------ */
   /* read / write values                                                */
   /* ------------------------------------------------------------------ */
@@ -785,9 +799,13 @@
       sendResponse({ count: countFields() });
       return false;
     }
+    if (msg.type === 'FP_PAGE_INFO') {
+      sendResponse(pageInfo());
+      return false;
+    }
   });
 
-  window.__formpilot = { count: countFields, fill: fillPage, undo: undoFill, learn: learnFromPage };
+  window.__formpilot = { count: countFields, fill: fillPage, undo: undoFill, learn: learnFromPage, info: pageInfo };
 
   // Auto-fill on load, and again when a multi-step form adds new fields.
   function startAutoFill(s) {

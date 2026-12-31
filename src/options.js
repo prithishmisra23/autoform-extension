@@ -1,5 +1,5 @@
 /* FormPilot options page */
-var VERSION = '1.3.0';
+var VERSION = '1.4.0';
 var BUILD = '2026-12-31';
 
 var $ = function (id) { return document.getElementById(id); };

@@ -13,6 +13,7 @@ Chrome Manifest V3 extension · no build step · no tracking · everything stays
 - **Fills from your profile** with 28 rules (name, email, phone, address, city, state, PIN, country, date of birth, LinkedIn, GitHub, website, company, role, school, degree, major, graduation year, GPA, years of experience, salary, start date, bio, cover letter, gender).
 - **Multiple profiles** — keep Work and Personal (or more) and switch which one fills; the popup shows the active one and can pin a different profile to one website ("Profile on this site").
 - **Test mode** — one toggle fills the form with sample data instead of your real details (handy for testing a form).
+- **Job application tracker** — press "Save to tracker" in the popup on a job page; the Applications page keeps company, role, link and date, with statuses (Applied → Interview → Offer / Rejected), search, filters and CSV export.
 - **Learn what you typed** — type an answer by hand, press "Learn what I typed" in the panel, and the same field is filled automatically next time.
 - **Regex rules** — write a keyword as `/roll\s*(no|number)/i` in Custom fields for power matching.
 - **Works inside open shadow DOM** — forms rendered by modern web components are found too, not just plain HTML.
@@ -52,6 +53,7 @@ Works in Chrome, Edge, Brave and other Chromium browsers with Manifest V3.
 | Fill with sample data (testing) | Popup toggle **Test mode** |
 | Use a different profile on one website | Popup **Profile on this site** dropdown |
 | Save an answer you typed by hand | **Learn what I typed** in the page panel |
+| Track a job application | Popup **+ Save to tracker**, then **Applications** |
 | Edit profile / saved answers / custom fields / AI | **Edit profile →** in the popup |
 
 ![Popup](docs/screenshot-popup.png)
@@ -106,8 +108,11 @@ src/
   popup.html/.css/.js    toolbar popup
   options.html/.css/.js  profiles, saved answers, custom fields, resume import, AI, behaviour, backup
   welcome.html/.css/.js  one-page welcome shown on install (skippable)
+  apps.js                job application tracker logic (pure functions)
+  tracker.html/.css/.js  the Applications page (list, statuses, filters, CSV)
 test/
   matcher.test.js        unit tests for the matcher (no dependencies)
+  apps.test.js           unit tests for the tracker logic (no dependencies)
   e2e.js                 real-Chrome test of the content script (puppeteer-core)
   fixture.html           the 23-field test form
 docs/                    screenshots, privacy policy, Chrome Web Store listing text

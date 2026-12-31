@@ -1,5 +1,5 @@
 /* FormPilot — job application tracker page. */
-var VERSION = '1.4.0';
+var VERSION = '1.5.0';
 var BUILD = '2026-12-31';
 
 var $ = function (id) { return document.getElementById(id); };
@@ -68,7 +68,13 @@ function renderList() {
     role.textContent = a.role || '(no role)';
     var meta = document.createElement('div');
     meta.className = 'meta';
-    meta.textContent = a.appliedAt || '';
+    meta.textContent = 'Applied ' + (a.appliedAt || '');
+    if (a.interviewAt) {
+      var iv = document.createElement('span');
+      iv.className = 'iv';
+      iv.textContent = ' · Interview ' + a.interviewAt;
+      meta.appendChild(iv);
+    }
     if (a.url) {
       meta.appendChild(document.createTextNode(' · '));
       var link = document.createElement('a');
@@ -81,6 +87,37 @@ function renderList() {
     main.appendChild(title);
     main.appendChild(role);
     main.appendChild(meta);
+
+    // inline edit: interview date + notes
+    var more = document.createElement('div');
+    more.className = 'more';
+
+    var ivLabel = document.createElement('label');
+    ivLabel.textContent = 'Interview date';
+    var ivInput = document.createElement('input');
+    ivInput.type = 'date';
+    ivInput.value = a.interviewAt || '';
+    ivInput.addEventListener('change', function () {
+      A.updateApp(state.apps, a.id, { interviewAt: ivInput.value });
+      save().then(render);
+    });
+    ivLabel.appendChild(ivInput);
+
+    var nLabel = document.createElement('label');
+    nLabel.textContent = 'Notes';
+    var nInput = document.createElement('input');
+    nInput.type = 'text';
+    nInput.placeholder = 'Referral, contact name, next step…';
+    nInput.value = a.notes || '';
+    nInput.addEventListener('change', function () {
+      A.updateApp(state.apps, a.id, { notes: nInput.value.trim() });
+      save().then(render);
+    });
+    nLabel.appendChild(nInput);
+
+    more.appendChild(ivLabel);
+    more.appendChild(nLabel);
+    main.appendChild(more);
 
     var sel = document.createElement('select');
     A.STATUSES.forEach(function (s) {
@@ -130,11 +167,15 @@ function addFromForm() {
     role: role,
     url: $('url').value.trim(),
     status: $('status').value,
-    appliedAt: $('date').value || A.today()
+    appliedAt: $('date').value || A.today(),
+    interviewAt: $('interviewAt').value,
+    notes: $('notes').value.trim()
   });
   $('company').value = '';
   $('role').value = '';
   $('url').value = '';
+  $('interviewAt').value = '';
+  $('notes').value = '';
   $('msg').textContent = 'Added.';
   save().then(render);
 }

@@ -25,8 +25,27 @@
       url: String(input.url || '').trim().slice(0, 500),
       status: STATUSES.indexOf(input.status) !== -1 ? input.status : 'applied',
       appliedAt: input.appliedAt || today(),
+      interviewAt: String(input.interviewAt || '').slice(0, 10),
       notes: String(input.notes || '').slice(0, 500)
     };
+  }
+
+  // Change a few fields of one application. Only known fields are accepted.
+  var EDITABLE = ['company', 'role', 'url', 'status', 'appliedAt', 'interviewAt', 'notes'];
+
+  function updateApp(apps, id, patch) {
+    patch = patch || {};
+    for (var i = 0; i < apps.length; i++) {
+      if (apps[i].id !== id) continue;
+      for (var k = 0; k < EDITABLE.length; k++) {
+        var f = EDITABLE[k];
+        if (patch[f] === undefined) continue;
+        if (f === 'status' && STATUSES.indexOf(patch[f]) === -1) continue;
+        apps[i][f] = String(patch[f] == null ? '' : patch[f]).slice(0, f === 'notes' ? 500 : (f === 'url' ? 500 : 160));
+      }
+      return true;
+    }
+    return false;
   }
 
   function addApp(apps, input) {
@@ -67,7 +86,7 @@
     return apps.filter(function (a) {
       if (status && status !== 'all' && a.status !== status) return false;
       if (!q) return true;
-      return (String(a.company) + ' ' + String(a.role) + ' ' + String(a.notes)).toLowerCase().indexOf(q) !== -1;
+      return (String(a.company) + ' ' + String(a.role) + ' ' + String(a.notes) + ' ' + String(a.interviewAt)).toLowerCase().indexOf(q) !== -1;
     });
   }
 
@@ -77,10 +96,10 @@
   }
 
   function csv(apps) {
-    var rows = [['Company', 'Role', 'Status', 'Applied', 'Link', 'Notes'].join(',')];
+    var rows = [['Company', 'Role', 'Status', 'Applied', 'Interview', 'Link', 'Notes'].join(',')];
     for (var i = 0; i < apps.length; i++) {
       var a = apps[i];
-      rows.push([a.company, a.role, LABELS[a.status] || a.status, a.appliedAt, a.url, a.notes].map(csvCell).join(','));
+      rows.push([a.company, a.role, LABELS[a.status] || a.status, a.appliedAt, a.interviewAt || '', a.url, a.notes].map(csvCell).join(','));
     }
     return rows.join('\n');
   }
@@ -91,6 +110,7 @@
     today: today,
     newApp: newApp,
     addApp: addApp,
+    updateApp: updateApp,
     setStatus: setStatus,
     removeApp: removeApp,
     counts: counts,

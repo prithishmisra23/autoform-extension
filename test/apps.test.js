@@ -21,6 +21,20 @@ check('add: keeps given status', a2.status, 'interview');
 check('add: date given', a1.appliedAt, '2026-12-01');
 check('add: date defaults to today', a2.appliedAt, A.today());
 check('add: bad status falls back', A.newApp({ status: 'nope' }).status, 'applied');
+check('add: notes kept', A.newApp({ notes: 'Referred by Asha' }).notes, 'Referred by Asha');
+check('add: interview date kept', A.newApp({ interviewAt: '2027-01-10' }).interviewAt, '2027-01-10');
+check('add: interview date defaults empty', A.newApp({}).interviewAt, '');
+
+// updateApp: notes and interview date, plus the guard rails
+const u = A.addApp(apps, { company: 'Gamma', role: 'Analyst' });
+check('updateApp: notes', A.updateApp(apps, u.id, { notes: 'Round 2 on Monday' }), true);
+check('updateApp: notes stored', apps.find((x) => x.id === u.id).notes, 'Round 2 on Monday');
+check('updateApp: interview date stored', A.updateApp(apps, u.id, { interviewAt: '2027-01-12' }) && apps.find((x) => x.id === u.id).interviewAt, '2027-01-12');
+check('updateApp: bad status ignored', A.updateApp(apps, u.id, { status: 'zzz' }) && apps.find((x) => x.id === u.id).status, 'applied');
+check('updateApp: unknown id', A.updateApp(apps, 'nope', { notes: 'x' }), false);
+check('filter finds notes text', A.filterApps(apps, 'all', 'round 2').length, 1);
+check('filter finds interview date', A.filterApps(apps, 'all', '2027-01-12').length, 1);
+A.removeApp(apps, u.id);
 
 check('counts', A.counts(apps), { applied: 1, interview: 1, offer: 0, rejected: 0, total: 2 });
 check('setStatus ok', A.setStatus(apps, a1.id, 'offer'), true);
@@ -38,7 +52,7 @@ check('remove unknown', A.removeApp(apps, 'nope'), false);
 check('counts after remove', A.counts(apps).total, 1);
 
 const c = A.csv(apps);
-check('csv header', c.split('\n')[0], 'Company,Role,Status,Applied,Link,Notes');
+check('csv header', c.split('\n')[0], 'Company,Role,Status,Applied,Interview,Link,Notes');
 check('csv row', c.split('\n')[1].indexOf('"Beta","Developer","Interview"'), 0);
 
 console.log(failures === 0 ? 'ALL TRACKER TESTS PASSED' : failures + ' FAILURES');

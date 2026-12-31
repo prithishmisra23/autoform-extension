@@ -13,7 +13,7 @@ Chrome Manifest V3 extension · no build step · no tracking · everything stays
 - **Fills from your profile** with 28 rules (name, email, phone, address, city, state, PIN, country, date of birth, LinkedIn, GitHub, website, company, role, school, degree, major, graduation year, GPA, years of experience, salary, start date, bio, cover letter, gender).
 - **Multiple profiles** — keep Work and Personal (or more) and switch which one fills; the popup shows the active one and can pin a different profile to one website ("Profile on this site").
 - **Test mode** — one toggle fills the form with sample data instead of your real details (handy for testing a form).
-- **Job application tracker** — press "Save to tracker" in the popup on a job page; the Applications page keeps company, role, link and date, with statuses (Applied → Interview → Offer / Rejected), search, filters and CSV export.
+- **Job application tracker** — press "Save to tracker" in the popup on a job page; the Applications page keeps company, role, link, applied date, **interview date and notes**, with statuses (Applied → Interview → Offer / Rejected), search, filters and CSV export. Interview date and notes can be edited right on each row.
 - **Learn what you typed** — type an answer by hand, press "Learn what I typed" in the panel, and the same field is filled automatically next time.
 - **Regex rules** — write a keyword as `/roll\s*(no|number)/i` in Custom fields for power matching.
 - **Works inside open shadow DOM** — forms rendered by modern web components are found too, not just plain HTML.

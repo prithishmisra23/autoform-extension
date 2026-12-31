@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "FormPilot \u2014 Autofill Any Form",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Detects form fields on any website and fills them from your saved profile. Optional AI for essay answers. You review before you submit.",
   "permissions": [
     "storage",

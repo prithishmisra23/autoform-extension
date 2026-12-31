@@ -11,7 +11,10 @@ Chrome Manifest V3 extension · no build step · no tracking · everything stays
 - **Finds the fields on any page** — inputs, textareas, selects, radio groups, checkboxes and contenteditable boxes, including inside iframes.
 - **Understands what each field wants** from its `<label>`, `aria-label`, `aria-labelledby`, `placeholder`, `name`, `id`, `autocomplete` attribute, nearby label text and `<fieldset><legend>`.
 - **Fills from your profile** with 28 rules (name, email, phone, address, city, state, PIN, country, date of birth, LinkedIn, GitHub, website, company, role, school, degree, major, graduation year, GPA, years of experience, salary, start date, bio, cover letter, gender).
-- **Multiple profiles** — keep Work and Personal (or more) and switch which one fills; the popup shows the active one.
+- **Multiple profiles** — keep Work and Personal (or more) and switch which one fills; the popup shows the active one and can pin a different profile to one website ("Profile on this site").
+- **Test mode** — one toggle fills the form with sample data instead of your real details (handy for testing a form).
+- **Learn what you typed** — type an answer by hand, press "Learn what I typed" in the panel, and the same field is filled automatically next time.
+- **Regex rules** — write a keyword as `/roll\s*(no|number)/i` in Custom fields for power matching.
 - **Works inside open shadow DOM** — forms rendered by modern web components are found too, not just plain HTML.
 - **Import from resume** — paste resume text and AI pulls the profile fields out for you (needs AI on).
 - **Reuses your saved answers** — write "Why do you want this role?" once, and FormPilot matches the question text next time.
@@ -46,6 +49,9 @@ Works in Chrome, Edge, Brave and other Chromium browsers with Manifest V3.
 | Fill from the keyboard | `Alt+Shift+F` (change it at `chrome://extensions/shortcuts`) |
 | Overwrite fields that already have text | Popup toggle **Overwrite fields that already have a value** |
 | Turn FormPilot off for one website | Popup toggle **Skip this site** |
+| Fill with sample data (testing) | Popup toggle **Test mode** |
+| Use a different profile on one website | Popup **Profile on this site** dropdown |
+| Save an answer you typed by hand | **Learn what I typed** in the page panel |
 | Edit profile / saved answers / custom fields / AI | **Edit profile →** in the popup |
 
 ![Popup](docs/screenshot-popup.png)

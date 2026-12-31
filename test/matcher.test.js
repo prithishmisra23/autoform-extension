@@ -102,5 +102,13 @@ check('rule: no match', M.matchRule('First name', rules), null);
 check('rule: empty rules', M.matchRule('Roll number', []), null);
 check('rule: incomplete rule skipped', M.matchRule('Roll number', [{ keyword: 'roll number', value: '' }]), null);
 
+/* ---- matchRule: /regex/ keyword ---- */
+const reRules = [{ keyword: '/^roll\\s*(no|number)$/i', value: 'R-77' }, { keyword: 'roll number', value: 'PLAIN' }];
+check('regex rule matches', (M.matchRule('Roll No', reRules) || {}).value, 'R-77');
+check('regex rule does not match other field', M.matchRule('First name', reRules), null);
+check('plain rule works when the regex does not match', (M.matchRule('roll number please', reRules) || {}).value, 'PLAIN');
+check('longest match wins between regex and plain', (M.matchRule('Roll Number', [{ keyword: '/roll\\s*number/i', value: 'REGEX' }, { keyword: 'roll number', value: 'PLAIN' }]) || {}).value, 'REGEX');
+check('broken regex is ignored', M.matchRule('roll number', [{ keyword: '/(/i', value: 'X' }]), null);
+
 console.log(failures === 0 ? 'ALL MATCHER TESTS PASSED (' + (cases.length + essays.length + 4) + ' checks)' : failures + ' FAILURES');
 process.exit(failures ? 1 : 0);

@@ -94,16 +94,25 @@
 
   // Custom keyword rules: [{ keyword, value }]. A field whose hint contains the
   // keyword gets that value. The longest matching keyword wins.
+  // A keyword written as /regex/ or /regex/i is used as a regular expression.
   function matchRule(hint, rules) {
     if (!rules || !rules.length) return null;
-    var h = normalize(hint);
-    if (!h) return null;
+    var raw = String(hint == null ? '' : hint);
+    var h = normalize(raw);
     var best = null;
     var bestLen = 0;
     for (var i = 0; i < rules.length; i++) {
       var r = rules[i];
       if (!r || !r.keyword || !r.value) continue;
-      var k = normalize(r.keyword);
+      var kw = String(r.keyword).trim();
+      var m = kw.match(/^\/(.+)\/([a-z]*)$/);
+      if (m) {
+        var re = null;
+        try { re = new RegExp(m[1], m[2]); } catch (e) { re = null; }
+        if (re && re.test(raw) && kw.length > bestLen) { best = r; bestLen = kw.length; }
+        continue;
+      }
+      var k = normalize(kw);
       if (!k) continue;
       if (h.indexOf(k) !== -1 && k.length > bestLen) { best = r; bestLen = k.length; }
     }

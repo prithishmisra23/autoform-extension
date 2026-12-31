@@ -211,6 +211,62 @@ function readValues(page) {
     check('active profile fills (company)', v4.shco, 'Home');
     await page4.close();
 
+    /* ---- E: test mode fills sample data, not the real profile ---- */
+    const page5 = await browser.newPage();
+    await prep(page5, {
+      fp_profile: PROFILE, fp_custom: CUSTOM, fp_rules: RULES,
+      fp_ai: { enabled: false },
+      fp_prefs: { autoFill: false, useAI: true, overwrite: false, tickConsent: false, testMode: true }
+    }, false);
+    await page5.goto('http://127.0.0.1:' + PORT + '/', { waitUntil: 'load' });
+    await page5.addScriptTag({ path: path.join(SRC, 'matcher.js') });
+    await page5.addScriptTag({ path: path.join(SRC, 'content.js') });
+    await page5.evaluate(() => window.__formpilot.fill({ useAI: false }));
+    const v5 = await readValues(page5);
+    check('test mode: first name is sample data', v5.fn, 'Test');
+    check('test mode: email is sample data', /@example\.com$/.test(v5.em), true);
+    check('test mode: real email not used', v5.em !== PROFILE.email, true);
+    await page5.close();
+
+    /* ---- F: per-site profile overrides the active one ---- */
+    const page6 = await browser.newPage();
+    await prep(page6, {
+      fp_profiles: [
+        { id: 'work', name: 'Work', data: { firstName: 'Prithish', email: 'work@example.com', company: 'Acme' } },
+        { id: 'personal', name: 'Personal', data: { firstName: 'Prithish', email: 'home@example.com', company: 'Home' } }
+      ],
+      fp_active: 'personal',
+      fp_custom: CUSTOM, fp_rules: RULES,
+      fp_ai: { enabled: false },
+      fp_prefs: { autoFill: false, useAI: true, overwrite: false, tickConsent: false, siteProfiles: { '127.0.0.1': 'work' } }
+    }, false);
+    await page6.goto('http://127.0.0.1:' + PORT + '/', { waitUntil: 'load' });
+    await page6.addScriptTag({ path: path.join(SRC, 'matcher.js') });
+    await page6.addScriptTag({ path: path.join(SRC, 'content.js') });
+    await page6.evaluate(() => window.__formpilot.fill({ useAI: false }));
+    const v6 = await readValues(page6);
+    check('per-site profile wins (email)', v6.em, 'work@example.com');
+    await page6.close();
+
+    /* ---- G: learn what the user typed by hand ---- */
+    const page7 = await browser.newPage();
+    await prep(page7, {
+      fp_profile: PROFILE, fp_custom: CUSTOM, fp_rules: RULES,
+      fp_ai: { enabled: false }, fp_prefs: { autoFill: false, useAI: true, overwrite: false, tickConsent: false }
+    }, false);
+    await page7.goto('http://127.0.0.1:' + PORT + '/', { waitUntil: 'load' });
+    await page7.addScriptTag({ path: path.join(SRC, 'matcher.js') });
+    await page7.addScriptTag({ path: path.join(SRC, 'content.js') });
+    await page7.evaluate(() => window.__formpilot.fill({ useAI: false }));
+    await page7.evaluate(() => {
+      const el = document.getElementById('why');
+      el.value = 'I want to build things that help people.';
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    const learned = await page7.evaluate(() => window.__formpilot.learn());
+    check('learn picks up the hand-typed answer', learned.added >= 1, true);
+    await page7.close();
+
     /* ---- C: the site is switched off ---- */
     const page3 = await browser.newPage();
     await prep(page3, {

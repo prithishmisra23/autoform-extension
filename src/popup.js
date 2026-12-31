@@ -1,5 +1,5 @@
 /* FormPilot popup */
-var VERSION = '1.2.0';
+var VERSION = '1.3.0';
 var BUILD = '2026-12-31';
 
 var $ = function (id) { return document.getElementById(id); };
@@ -23,7 +23,7 @@ function setMsg(text) {
   el.textContent = text;
 }
 
-var DEFAULTS = { autoFill: false, useAI: true, overwrite: false, tickConsent: false, disabledSites: [] };
+var DEFAULTS = { autoFill: false, useAI: true, overwrite: false, tickConsent: false, disabledSites: [], testMode: false, siteProfiles: {} };
 
 function loadProfileName() {
   return chrome.storage.local.get(['fp_profiles', 'fp_active']).then(function (r) {
@@ -41,6 +41,7 @@ function loadPrefs() {
     $('useAI').checked = prefs.useAI !== false;
     $('autoFill').checked = !!prefs.autoFill;
     $('overwrite').checked = !!prefs.overwrite;
+    $('testMode').checked = !!prefs.testMode;
     $('ver').textContent = 'v' + VERSION + ' · ' + BUILD;
     return prefs;
   });
@@ -48,6 +49,38 @@ function loadPrefs() {
 
 function hostOf(tab) {
   try { return new URL(tab.url).hostname.toLowerCase(); } catch (e) { return ''; }
+}
+
+function loadProfileOptions(tab, prefs) {
+  return chrome.storage.local.get('fp_profiles').then(function (r) {
+    var sel = $('siteProfile');
+    var host = hostOf(tab);
+    sel.innerHTML = '';
+    var auto = document.createElement('option');
+    auto.value = '';
+    auto.textContent = 'Auto (active profile)';
+    sel.appendChild(auto);
+    (r.fp_profiles || []).forEach(function (p) {
+      var o = document.createElement('option');
+      o.value = p.id;
+      o.textContent = p.name;
+      sel.appendChild(o);
+    });
+    sel.value = (host && prefs.siteProfiles && prefs.siteProfiles[host]) || '';
+    sel.disabled = !host;
+  });
+}
+
+function setSiteProfile(tab, profileId) {
+  var host = hostOf(tab);
+  if (!host) return Promise.resolve();
+  return chrome.storage.local.get('fp_prefs').then(function (r) {
+    var prefs = Object.assign({}, DEFAULTS, r.fp_prefs || {});
+    var map = Object.assign({}, prefs.siteProfiles || {});
+    if (profileId) map[host] = profileId; else delete map[host];
+    prefs.siteProfiles = map;
+    return chrome.storage.local.set({ fp_prefs: prefs });
+  });
 }
 
 function setSkipSite(tab, prefs) {
@@ -133,6 +166,7 @@ document.addEventListener('DOMContentLoaded', function () {
     return currentTab().then(function (t) {
       tab = t;
       setSkipSite(tab, prefs);
+      loadProfileOptions(tab, prefs);
       return refreshStatus(tab);
     });
   });
@@ -149,6 +183,8 @@ document.addEventListener('DOMContentLoaded', function () {
   $('useAI').addEventListener('change', function () { savePrefs({ useAI: $('useAI').checked }); });
   $('autoFill').addEventListener('change', function () { savePrefs({ autoFill: $('autoFill').checked }); });
   $('overwrite').addEventListener('change', function () { savePrefs({ overwrite: $('overwrite').checked }); });
+  $('testMode').addEventListener('change', function () { savePrefs({ testMode: $('testMode').checked }); });
+  $('siteProfile').addEventListener('change', function () { setSiteProfile(tab, $('siteProfile').value); });
   $('skipSite').addEventListener('change', function () {
     toggleSite(tab, $('skipSite').checked).then(function () {
       refreshStatus(tab);

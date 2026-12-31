@@ -20,7 +20,10 @@ WHAT IT DOES
 • Works on any website — job applications, college and scholarship forms, surveys, sign-ups, Google Forms
 • Reads labels, placeholders, aria attributes and the autocomplete attribute to understand a field
 • 28 built-in profile fields
-• Multiple profiles (Work, Personal …) — pick which one fills
+• Multiple profiles (Work, Personal …) — pick which one fills, or pin one to a site
+• Test mode: fill a form with sample data
+• Learn what you typed: save a hand-typed answer as a rule
+• Regex keyword rules for power users
 • Works inside open shadow DOM forms
 • Import your profile from resume text with AI
 • Per-value source dots: profile, saved answer, keyword rule, AI

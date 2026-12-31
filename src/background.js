@@ -1,5 +1,6 @@
 /* Chrome/Edge/Brave/Opera: classic service worker. Firefox loads src/compat.js first. */
 try { importScripts('compat.js'); } catch (e) {}
+try { importScripts('apps.js'); } catch (e) {}
 
 /* FormPilot background service worker: context menu + AI proxy.
    The API key never leaves this extension's storage; the content script only
@@ -19,7 +20,43 @@ chrome.runtime.onInstalled.addListener(function (details) {
   if (details.reason === 'install') {
     chrome.tabs.create({ url: chrome.runtime.getURL('src/welcome.html') }).catch(function () {});
   }
+  ensureFollowUpAlarm();
 });
+
+// ---- follow-up reminders: once a day, tell the user which applications are due ----
+
+function ensureFollowUpAlarm() {
+  try {
+    chrome.alarms.get('fp-followup').then(function (a) {
+      if (!a) chrome.alarms.create('fp-followup', { periodInMinutes: 60 * 12, delayInMinutes: 1 });
+    }).catch(function () {});
+  } catch (e) {}
+}
+
+chrome.alarms.onAlarm.addListener(function (alarm) {
+  if (alarm.name !== 'fp-followup') return;
+  checkFollowUps();
+});
+
+chrome.runtime.onStartup.addListener(ensureFollowUpAlarm);
+
+function checkFollowUps() {
+  var Apps = self.FormPilotApps;
+  if (!Apps) return;
+  return chrome.storage.local.get('fp_apps').then(function (r) {
+    var apps = Array.isArray(r.fp_apps) ? r.fp_apps : [];
+    var due = Apps.dueFollowUps(apps);
+    due.slice(0, 3).forEach(function (a) {
+      chrome.notifications.create('fp-fu-' + a.id + '-' + a.followUpAt, {
+        type: 'basic',
+        iconUrl: chrome.runtime.getURL('icons/icon128.png'),
+        title: 'FormPilot: follow-up due',
+        message: (a.company || 'Application') + (a.role ? ' - ' + a.role : '') + ' | applied ' + (a.appliedAt || '')
+      }).catch(function () {});
+    });
+    return due.length;
+  }).catch(function () {});
+}
 
 chrome.contextMenus.onClicked.addListener(function (info, tab) {
   if (info.menuItemId !== 'fp-fill' || !tab || tab.id == null) return;

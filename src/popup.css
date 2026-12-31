@@ -58,3 +58,7 @@ body {
 
 .row2 { display: flex; gap: 8px; margin-top: 8px; }
 .btn.small { padding: 8px 10px; font-size: 12.5px; flex: 1; }
+
+.tracker-line { margin-top: 10px; padding: 8px 10px; border: 1px solid #e3e8f5; background: #f3f5fb; border-radius: 10px; font-size: 12px; color: #3d3d4d; cursor: pointer; }
+.tracker-line b { color: #14141a; }
+.tracker-line:hover { background: #eaf0ff; }

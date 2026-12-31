@@ -11,6 +11,13 @@
     return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
   }
 
+  function addDays(dateStr, n) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr || ''));
+    if (!m) return '';
+    var d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + n));
+    return d.getUTCFullYear() + '-' + ('0' + (d.getUTCMonth() + 1)).slice(-2) + '-' + ('0' + d.getUTCDate()).slice(-2);
+  }
+
   function newId() {
     return 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   }
@@ -25,13 +32,14 @@
       url: String(input.url || '').trim().slice(0, 500),
       status: STATUSES.indexOf(input.status) !== -1 ? input.status : 'applied',
       appliedAt: input.appliedAt || today(),
+      followUpAt: String(input.followUpAt || '').slice(0, 10) || addDays(input.appliedAt || today(), 7),
       interviewAt: String(input.interviewAt || '').slice(0, 10),
       notes: String(input.notes || '').slice(0, 500)
     };
   }
 
   // Change a few fields of one application. Only known fields are accepted.
-  var EDITABLE = ['company', 'role', 'url', 'status', 'appliedAt', 'interviewAt', 'notes'];
+  var EDITABLE = ['company', 'role', 'url', 'status', 'appliedAt', 'followUpAt', 'interviewAt', 'notes'];
 
   function updateApp(apps, id, patch) {
     patch = patch || {};
@@ -69,6 +77,14 @@
     return false;
   }
 
+  // Applications still waiting for an answer whose follow-up date has come.
+  function dueFollowUps(apps, onDate) {
+    var day = onDate || today();
+    return apps.filter(function (a) {
+      return a.status === 'applied' && a.followUpAt && a.followUpAt <= day;
+    });
+  }
+
   // { applied: n, interview: n, offer: n, rejected: n, total: n }
   function counts(apps) {
     var out = { applied: 0, interview: 0, offer: 0, rejected: 0, total: 0 };
@@ -86,7 +102,7 @@
     return apps.filter(function (a) {
       if (status && status !== 'all' && a.status !== status) return false;
       if (!q) return true;
-      return (String(a.company) + ' ' + String(a.role) + ' ' + String(a.notes) + ' ' + String(a.interviewAt)).toLowerCase().indexOf(q) !== -1;
+      return (String(a.company) + ' ' + String(a.role) + ' ' + String(a.notes) + ' ' + String(a.interviewAt) + ' ' + String(a.followUpAt)).toLowerCase().indexOf(q) !== -1;
     });
   }
 
@@ -157,10 +173,10 @@
   }
 
   function csv(apps) {
-    var rows = [['Company', 'Role', 'Status', 'Applied', 'Interview', 'Link', 'Notes'].join(',')];
+    var rows = [['Company', 'Role', 'Status', 'Applied', 'Follow-up', 'Interview', 'Link', 'Notes'].join(',')];
     for (var i = 0; i < apps.length; i++) {
       var a = apps[i];
-      rows.push([a.company, a.role, LABELS[a.status] || a.status, a.appliedAt, a.interviewAt || '', a.url, a.notes].map(csvCell).join(','));
+      rows.push([a.company, a.role, LABELS[a.status] || a.status, a.appliedAt, a.followUpAt || '', a.interviewAt || '', a.url, a.notes].map(csvCell).join(','));
     }
     return rows.join('\n');
   }
@@ -176,8 +192,10 @@
     removeApp: removeApp,
     counts: counts,
     filterApps: filterApps,
+    dueFollowUps: dueFollowUps,
+    addDays: addDays,
     googleCalendarUrl: googleCalendarUrl,
     ics: ics,
     csv: csv
   };
-})(window);
+})(typeof window !== 'undefined' ? window : globalThis);

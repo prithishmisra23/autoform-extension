@@ -21,7 +21,7 @@ for (const [label, m] of [['chrome', chrome], ['firefox', firefox]]) {
   check(label + ': manifest_version 3', m.manifest_version === 3);
   check(label + ': version matches package.json', m.version === pkg.version);
   check(label + ': name and description set', !!m.name && !!m.description);
-  check(label + ': permissions', ['storage', 'scripting', 'activeTab', 'contextMenus', 'unlimitedStorage'].every((p) => m.permissions.includes(p)));
+  check(label + ': permissions', ['storage', 'scripting', 'activeTab', 'contextMenus', 'unlimitedStorage', 'alarms', 'notifications'].every((p) => m.permissions.includes(p)));
   check(label + ': host_permissions <all_urls>', m.host_permissions.includes('<all_urls>'));
   check(label + ': icons exist', ['16', '48', '128'].every((k) => exists(m.icons[k])));
   check(label + ': popup exists', exists(m.action.default_popup));

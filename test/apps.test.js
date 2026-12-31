@@ -52,8 +52,24 @@ check('remove unknown', A.removeApp(apps, 'nope'), false);
 check('counts after remove', A.counts(apps).total, 1);
 
 const c = A.csv(apps);
-check('csv header', c.split('\n')[0], 'Company,Role,Status,Applied,Interview,Link,Notes');
+check('csv header', c.split('\n')[0], 'Company,Role,Status,Applied,Follow-up,Interview,Link,Notes');
 check('csv row', c.split('\n')[1].indexOf('"Beta","Developer","Interview"'), 0);
+
+/* ---- follow-up date + due reminders ---- */
+check('addDays', A.addDays('2026-12-20', 7), '2026-12-27');
+check('addDays across month end', A.addDays('2026-12-28', 7), '2027-01-04');
+check('addDays bad input', A.addDays('nope', 7), '');
+
+const fu = A.addApp(apps, { company: 'Delta', role: 'Designer', appliedAt: '2026-12-20' });
+check('followUp defaults to applied + 7 days', fu.followUpAt, '2026-12-27');
+check('followUp given is kept', A.newApp({ appliedAt: '2026-12-20', followUpAt: '2027-01-02' }).followUpAt, '2027-01-02');
+check('dueFollowUps: not due before the date', A.dueFollowUps(apps, '2026-12-25').length, 0);
+check('dueFollowUps: due on the date', A.dueFollowUps(apps, '2026-12-27').length, 1);
+check('updateApp: followUpAt stored', A.updateApp(apps, fu.id, { followUpAt: '2027-01-05' }) && apps.find((x) => x.id === fu.id).followUpAt, '2027-01-05');
+check('dueFollowUps: moved date is no longer due', A.dueFollowUps(apps, '2026-12-27').length, 0);
+check('filter finds follow-up date', A.filterApps(apps, 'all', '2027-01-05').length, 1);
+check('dueFollowUps ignores non-applied', A.dueFollowUps([{ status: 'offer', followUpAt: '2026-01-01' }], '2027-01-01').length, 0);
+A.removeApp(apps, fu.id);
 
 /* ---- Google Calendar link + .ics ---- */
 const cal = A.googleCalendarUrl({ id: 'a1', company: 'Acme', role: 'Intern', url: 'https://acme.test/job', interviewAt: '2027-01-10', notes: 'Round 2' });

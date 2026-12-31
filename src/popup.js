@@ -1,5 +1,5 @@
 /* FormPilot popup */
-var VERSION = '1.8.0';
+var VERSION = '1.9.0';
 var BUILD = '2026-12-31';
 
 var $ = function (id) { return document.getElementById(id); };
@@ -32,6 +32,24 @@ function loadProfileName() {
     for (var i = 0; i < profiles.length; i++) if (profiles[i].id === r.fp_active) p = profiles[i];
     if (!p && profiles.length) p = profiles[0];
     if (p) $('openOptions').textContent = 'Edit profile · ' + p.name + ' →';
+  });
+}
+
+function loadTrackerSummary() {
+  return chrome.storage.local.get('fp_apps').then(function (r) {
+    var apps = Array.isArray(r.fp_apps) ? r.fp_apps : [];
+    var line = $('trackerLine');
+    if (!apps.length) { line.hidden = true; return; }
+    var c = window.FormPilotApps.counts(apps);
+    var due = window.FormPilotApps.dueFollowUps(apps).length;
+    var next = apps.filter(function (a) { return a.interviewAt; }).sort(function (x, y) { return x.interviewAt < y.interviewAt ? -1 : 1; })[0];
+    var html = '<b>' + c.total + '</b> application' + (c.total === 1 ? '' : 's');
+    if (c.interview) html += ' · ' + c.interview + ' interview';
+    if (c.offer) html += ' · ' + c.offer + ' offer';
+    if (due) html += ' · <b>' + due + ' follow-up due</b>';
+    if (next) html += ' · next interview ' + next.interviewAt;
+    line.innerHTML = html;
+    line.hidden = false;
   });
 }
 
@@ -177,6 +195,7 @@ document.addEventListener('DOMContentLoaded', function () {
   var tab = null;
 
   loadProfileName();
+  loadTrackerSummary();
   loadPrefs().then(function (prefs) {
     return currentTab().then(function (t) {
       tab = t;
@@ -212,6 +231,10 @@ document.addEventListener('DOMContentLoaded', function () {
   });
 
   $('openTracker').addEventListener('click', function () {
+    chrome.tabs.create({ url: chrome.runtime.getURL('src/tracker.html') });
+  });
+
+  $('trackerLine').addEventListener('click', function () {
     chrome.tabs.create({ url: chrome.runtime.getURL('src/tracker.html') });
   });
 

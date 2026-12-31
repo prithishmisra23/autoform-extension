@@ -1,5 +1,5 @@
 /* FormPilot — job application tracker page. */
-var VERSION = '1.8.0';
+var VERSION = '1.9.0';
 var BUILD = '2026-12-31';
 
 var $ = function (id) { return document.getElementById(id); };
@@ -56,7 +56,8 @@ function renderList() {
   host.innerHTML = '';
   apps.forEach(function (a) {
     var row = document.createElement('div');
-    row.className = 'app';
+    var isDue = a.status === 'applied' && a.followUpAt && a.followUpAt <= A.today();
+    row.className = 'app' + (isDue ? ' due-row' : '');
 
     var main = document.createElement('div');
     main.className = 'main';
@@ -69,6 +70,17 @@ function renderList() {
     var meta = document.createElement('div');
     meta.className = 'meta';
     meta.textContent = 'Applied ' + (a.appliedAt || '');
+    if (a.followUpAt) {
+      var fu = document.createElement('span');
+      fu.textContent = ' · Follow-up ' + a.followUpAt;
+      meta.appendChild(fu);
+    }
+    if (isDue) {
+      var due = document.createElement('span');
+      due.className = 'due';
+      due.textContent = 'follow up now';
+      meta.appendChild(due);
+    }
     if (a.interviewAt) {
       var iv = document.createElement('span');
       iv.className = 'iv';
@@ -103,6 +115,17 @@ function renderList() {
     });
     ivLabel.appendChild(ivInput);
 
+    var fuLabel = document.createElement('label');
+    fuLabel.textContent = 'Follow-up date';
+    var fuInput = document.createElement('input');
+    fuInput.type = 'date';
+    fuInput.value = a.followUpAt || '';
+    fuInput.addEventListener('change', function () {
+      A.updateApp(state.apps, a.id, { followUpAt: fuInput.value });
+      save().then(render);
+    });
+    fuLabel.appendChild(fuInput);
+
     var nLabel = document.createElement('label');
     nLabel.textContent = 'Notes';
     var nInput = document.createElement('input');
@@ -116,6 +139,7 @@ function renderList() {
     nLabel.appendChild(nInput);
 
     more.appendChild(ivLabel);
+    more.appendChild(fuLabel);
     more.appendChild(nLabel);
     main.appendChild(more);
 
@@ -198,6 +222,7 @@ function addFromForm() {
     url: $('url').value.trim(),
     status: $('status').value,
     appliedAt: $('date').value || A.today(),
+    followUpAt: $('followUp').value,
     interviewAt: $('interviewAt').value,
     notes: $('notes').value.trim()
   });
@@ -205,6 +230,7 @@ function addFromForm() {
   $('role').value = '';
   $('url').value = '';
   $('interviewAt').value = '';
+  $('followUp').value = '';
   $('notes').value = '';
   $('msg').textContent = 'Added.';
   save().then(render);

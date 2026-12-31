@@ -15,6 +15,8 @@ Chrome Manifest V3 extension · no build step · no tracking · everything stays
 - **Test mode** — one toggle fills the form with sample data instead of your real details (handy for testing a form).
 - **Job application tracker** — press "Save to tracker" in the popup on a job page; the Applications page keeps company, role, link, applied date, **interview date and notes**, with statuses (Applied → Interview → Offer / Rejected), search, filters and CSV export. Interview date and notes can be edited right on each row.
 - **Google Calendar link** — set an interview date and the row shows **Add to Google Calendar** (opens a pre-filled event, no sign-in needed) and **Download .ics** for Apple Calendar / Outlook.
+- **Follow-up reminders** — every application gets a follow-up date (applied date + 7 days by default, editable). A due row is marked "follow up now", the popup shows the count, and a browser notification reminds you once a day for applications still waiting for an answer.
+- **Tracker summary in the popup** — applications, interviews, offers, due follow-ups and the next interview date at a glance.
 - **Resume + cover letter files** — upload each once in options; on job forms FormPilot attaches them to the resume / CV and cover letter upload fields, including the hidden file inputs that sites put behind a "Choose file" button. A labeled field gets its own file; two unlabeled file inputs on a job form get the resume first, then the cover letter.
 - **Learn what you typed** — type an answer by hand, press "Learn what I typed" in the panel, and the same field is filled automatically next time.
 - **Regex rules** — write a keyword as `/roll\s*(no|number)/i` in Custom fields for power matching.
@@ -72,6 +74,7 @@ Works in Chrome, Edge, Brave, Opera, Vivaldi, Arc and any Chromium browser with 
 | Save an answer you typed by hand | **Learn what I typed** in the page panel |
 | Track a job application | Popup **+ Save to tracker**, then **Applications** |
 | Put an interview in your calendar | Set the interview date on a row → **Add to Google Calendar** |
+| Get a follow-up reminder | Follow-up date on a row (default applied + 7 days) → browser notification when due |
 | Attach your resume / cover letter to a form | Upload them once in options → **Resume & cover letter files** |
 | Edit profile / saved answers / custom fields / AI | **Edit profile →** in the popup |
 
@@ -108,6 +111,8 @@ A question sentence ("Why do you want this role?") can hit a short-field rule by
 | `contextMenus` | Right-click → "FormPilot: fill this form". |
 | `commands` | The `Alt+Shift+F` keyboard shortcut. |
 | `unlimitedStorage` | Keep your resume file in local storage without the 10 MB cap. |
+| `alarms` | A daily check for applications whose follow-up date has come. |
+| `notifications` | The "follow-up due" reminder for those applications. |
 | `<all_urls>` | Forms exist on every website, so the content script runs everywhere. It only reads the page to find fields. |
 
 ## Privacy
